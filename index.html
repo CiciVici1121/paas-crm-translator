@@ -13,9 +13,6 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --border: #334155;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --skip: #64748b;
     }
     * { box-sizing: border-box; }
     body {
@@ -33,7 +30,7 @@
     header h1 { margin: 0 0 6px; font-size: 1.35rem; }
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
     main {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
       padding: 20px 24px 48px;
       display: grid;
@@ -64,7 +61,7 @@
       margin-top: 12px;
       align-items: center;
     }
-    button, select, input[type="search"] {
+    button, select, input[type="search"], input[type="file"] {
       background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--border);
@@ -82,7 +79,7 @@
     .stats {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 16px;
       font-size: 0.9rem;
       color: var(--muted);
     }
@@ -94,7 +91,7 @@
     }
     th, td {
       text-align: left;
-      padding: 10px 12px;
+      padding: 12px;
       border-bottom: 1px solid var(--border);
       vertical-align: top;
     }
@@ -107,7 +104,7 @@
     }
     .badge {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 700;
@@ -116,23 +113,24 @@
     .b-paas { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
     .b-shared { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
     .b-unknown { background: rgba(34, 197, 94, 0.2); color: #86efac; }
-    .hint { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+    .hint { color: var(--muted); font-size: 0.84rem; margin-top: 6px; }
   </style>
 </head>
 <body>
   <header>
     <h1>PaaS CRM to DevSecOps Control Translator</h1>
-    <p>Client-side sandbox: paste dummy/sample CRM rows (Control ID, Responsibility, Title) to filter out Inherited controls and translate PaaS/Shared controls into cATO checks.</p>
+    <p>Filter out Inherited infrastructure controls and translate PaaS &amp; Shared controls into CERP pipeline checks and cATO narratives.</p>
   </header>
 
   <main>
     <section class="card">
-      <label for="crmInput">CRM Rows (CSV or Tab-separated: Control_ID, Responsibility, Notes)</label>
+      <label for="crmInput">Paste CRM Rows or Upload a CSV (Format: Control_ID, Responsibility, Title/Notes)</label>
       <textarea id="crmInput"></textarea>
       <div class="controls">
         <button class="primary" id="parseBtn">Translate CRM</button>
         <button id="sampleBtn">Load Sample CRM</button>
         <button id="exportBtn">Export Filtered CSV</button>
+        <input type="file" id="csvFile" accept=".csv,.tsv,.txt" aria-label="Upload CRM file" />
         <select id="filterSelect" aria-label="Filter responsibility">
           <option value="non-inherited" selected>Non-Inherited Only (PaaS + Shared)</option>
           <option value="all">All Rows (Include Inherited)</option>
@@ -142,7 +140,7 @@
         </select>
         <input id="searchInput" type="search" placeholder="Search control ID or keyword..." />
       </div>
-      <p class="hint">Privacy note: All parsing happens locally in your browser. Avoid pasting sensitive or classified mission data into public GitHub pages.</p>
+      <p class="hint">100% browser-based: pasted data never leaves your computer. Keep actual mission/CRM files out of your GitHub repo.</p>
     </section>
 
     <section class="card">
@@ -151,11 +149,11 @@
         <table>
           <thead>
             <tr>
-              <th>Control</th>
-              <th>Responsibility</th>
-              <th>PaaS Guardrail Check</th>
-              <th>Tenant Helm / CERP Check</th>
-              <th>cATO SSP Narrative Starter</th>
+              <th style="width: 14%;">Control</th>
+              <th style="width: 11%;">Responsibility</th>
+              <th style="width: 25%;">What to Look For (PaaS Layer)</th>
+              <th style="width: 25%;">What to Look For (Tenant Helm / CERP)</th>
+              <th style="width: 25%;">How to Frame for cATO (SSP Narrative)</th>
             </tr>
           </thead>
           <tbody id="resultBody"></tbody>
@@ -166,103 +164,131 @@
 
   <script>
     const CONTROL_DICTIONARY = {
+      "AC-2": {
+        paas: "SSO/IdP federation (OIDC/SAML) enforced for cluster/platform access with automated deprovisioning.",
+        helm: "Confirm tenant workloads do not embed static local user accounts or hardcoded API tokens.",
+        ssp: "Account lifecycle is centrally governed via federated identity providers with automated RBAC synchronization."
+      },
+      "AC-3": {
+        paas: "Namespace isolation, cluster RBAC roles, and admission policies restricting cross-tenant API access.",
+        helm: "Verify Role/RoleBinding resources follow least privilege (no wildcard '*' verbs or cluster-admin bindings).",
+        ssp: "Access enforcement is codified via Kubernetes RBAC and validated automatically by admission controllers."
+      },
       "AC-6": {
-        paas: "Admission controllers (Kyverno/OPA) block privileged pods and enforce baseline RBAC/namespace boundaries.",
-        helm: "Verify securityContext sets runAsNonRoot: true, allowPrivilegeEscalation: false, and capabilities drop ALL.",
-        ssp: "Least privilege is continuously verified via signed admission policies and Helm template gates prior to deployment."
+        paas: "Admission controllers (Kyverno/OPA) block privileged pods, root users, and host namespace sharing.",
+        helm: "Verify securityContext sets runAsNonRoot: true, allowPrivilegeEscalation: false, and drops ALL capabilities.",
+        ssp: "Least privilege is continuously enforced via signed admission policies and static Helm gates prior to deployment."
       },
       "AU-2": {
-        paas: "Cluster log shippers collect audit/API events and route them to central immutable storage.",
-        helm: "Confirm workload emits structured logs to stdout/stderr without bypassing platform logging sidecars/agents.",
-        ssp: "Auditable events are centrally captured by PaaS telemetry pipelines with automated retention attestations."
+        paas: "Cluster log collectors capture Kubernetes audit and container stdout/stderr logs to central storage.",
+        helm: "Confirm workload logs to stdout/stderr without disabling platform telemetry agents or sidecars.",
+        ssp: "Auditable events are centrally captured by PaaS logging pipelines with automated retention attestations."
       },
       "CM-2": {
-        paas: "Platform manifests and policy bundles are versioned in Git with tagged releases and drift alerts.",
-        helm: "Require immutable chart/OCI digests and declarative values files tied to pull requests.",
-        ssp: "Baseline configurations are maintained as code with automated diff/drift detection replacing manual change tickets."
+        paas: "Platform infrastructure, cluster configs, and policy bundles are versioned in Git with drift alerts.",
+        helm: "Require immutable OCI chart digests and declarative values files tied to reviewed commits.",
+        ssp: "Baseline configurations are maintained as code with continuous drift detection replacing manual change boards."
       },
       "CM-6": {
-        paas: "Enforce hardened node/cluster defaults and continuous posture checks across system namespaces.",
-        helm: "Validate required labels, resource requests/limits, and absence of unsafe hostPath mounts.",
-        ssp: "Configuration settings are continuously evaluated against codified baselines with automated remediation workflows."
+        paas: "Enforce hardened cluster defaults, approved base images, and continuous posture checks across namespaces.",
+        helm: "Validate required metadata labels, CPU/memory limits, and absence of unsafe hostPath volume mounts.",
+        ssp: "Configuration settings are continuously evaluated against codified baselines with automated pipeline blocking."
+      },
+      "IA-5": {
+        paas: "Platform secrets manager (Vault/KMS) with automated TLS certificate rotation via cert-manager.",
+        helm: "Check that no plaintext passwords, keys, or secrets exist in values.yaml or ConfigMaps.",
+        ssp: "Authenticator management is automated through dynamic secret injection and short-lived cryptographic certificates."
+      },
+      "RA-5": {
+        paas: "Continuous vulnerability scanning (Trivy/Grype) of platform images and running cluster workloads.",
+        helm: "Scan container images referenced in the chart; fail pipeline on unpatched Critical/High CVEs past SLA.",
+        ssp: "Vulnerability monitoring runs continuously in CERP and runtime, emitting signed assessment findings for cATO."
       },
       "SC-7": {
-        paas: "Default-deny ingress/egress guardrails, service mesh policies, and approved egress proxies.",
-        helm: "Require explicit NetworkPolicy definitions and least-privilege service endpoints in rendered manifests.",
+        paas: "Default-deny ingress/egress guardrails, service mesh mTLS, and approved egress gateways.",
+        helm: "Require explicit NetworkPolicy manifests and restrict exposed Services to approved ingress classes.",
         ssp: "Boundary protections are enforced declaratively at ingress/egress layers and verified on every release."
       },
       "SI-7": {
-        paas: "Trust only approved registries and verify signature/attestation policies at admission.",
-        helm: "Require pinned SHA-256 image digests and valid Cosign/Sigstore provenance attestations.",
+        paas: "Cluster admission rejects unsigned images or images outside approved registries (e.g., Iron Bank).",
+        helm: "Require pinned SHA-256 image digests and valid Cosign/Sigstore provenance signatures.",
         ssp: "Software and artifact integrity are cryptographically verified in CERP before promotion to production."
       }
     };
 
     const SAMPLE_CRM = [
-      "PE-3,Inherited,Physical access to data centers",
+      "PE-3,Inherited,Physical access to data centers (Mission Manager)",
+      "AC-2,PaaS,Account management and SSO integration",
+      "AC-3,Shared,Access enforcement and RBAC boundaries",
       "AC-6,Shared,Least privilege for workloads and operators",
+      "AU-2,Shared,Event logging coverage",
       "CM-2,PaaS,Baseline configuration management",
       "CM-6,Shared,Configuration settings enforcement",
+      "IA-5,Shared,Authenticator and secret management",
+      "RA-5,Shared,Vulnerability monitoring and scanning",
       "SC-7,Shared,Boundary protection and segmentation",
-      "SI-7,PaaS,Software firmware and information integrity",
-      "AU-2,Shared,Event logging coverage"
+      "SI-7,PaaS,Software and supply chain integrity"
     ].join("\n");
 
     const crmInput = document.getElementById("crmInput");
     const filterSelect = document.getElementById("filterSelect");
     const searchInput = document.getElementById("searchInput");
-    const resultBody = document.getElementById("resultBody");
-    const statsBar = document.getElementById("statsBar");
-
-    let latestRows = [];
-
-    function normalizeResp(raw) {
-      const v = (raw || "").trim().toLowerCase();
-      if (v.includes("inherit")) return "inherited";
-      if (v.includes("shared") || v.includes("hybrid") || v.includes("tenant")) return "shared";
-      if (v.includes("paas") || v.includes("platform") || v.includes("provided")) return "paas";
-      return "unknown";
-    }
-
-    function badgeHtml(resp) {
-      const labels = {
-        inherited: ["Inherited", "b-inherited"],
-        paas: ["PaaS", "b-paas"],
-        shared: ["Shared", "b-shared"],
-        unknown: ["Review", "b-unknown"]
-      };
-      const [text, cls] = labels[resp] || labels.unknown;
-      return `<span class="badge ${cls}">${text}</span>`;
-    }
-
-    function splitLine(line) {
-      if (line.includes("\t")) return line.split("\t").map(s => s.trim());
-      return line.split(",").map(s => s.trim());
-    }
-
-    function parseAndRender() {
-      const lines = crmInput.value
-        .split(/\r?\n/)
-        .map(l => l.trim())
-        .filter(Boolean);
-
-      const parsed = lines.map(line => {
-        const [controlRaw, respRaw, ...rest] = splitLine(line);
-        const control = (controlRaw || "").toUpperCase();
-        const resp = normalizeResp(respRaw);
-        const note = rest.join(", ");
-        const dict = CONTROL_DICTIONARY[control] || {
-          paas: note || "Map platform control owner and automated policy/telemetry check.",
-          helm: "Define Helm template/lint assertion or mark N/A if purely platform-enforced.",
-          ssp: "Document continuous control verification source and exception/POA&M trigger."
-        };
-        return { control, resp, note, ...dict };
-      });
-
-      const mode = filterSelect.value;
-      const q = searchInput.value.trim().toLowerCase();
-
-      const filtered = parsed.filter(row => {
+const resultBody = document.getElementById("resultBody");
+const statsBar = document.getElementById("statsBar");
+const csvFile = document.getElementById("csvFile");
+let latestRows = [];
+function normalizeResp(raw) {
+const v = (raw || "").trim().toLowerCase();
+if (v.includes("inherit")) return "inherited";
+if (v.includes("shared") || v.includes("hybrid") || v.includes("tenant") || v.includes("customer")) return "shared";
+if (v.includes("paas") || v.includes("platform") || v.includes("provided")) return "paas";
+return "unknown";
+}
+function createBadge(resp) {
+const labels = {
+inherited: ["Inherited", "b-inherited"],
+paas: ["PaaS", "b-paas"],
+shared: ["Shared", "b-shared"],
+unknown: ["Review", "b-unknown"]
+};
+const [text, cls] = labels[resp] || labels.unknown;
+const span = document.createElement("span");
+span.className = "badge " + cls;
+span.textContent = text;
+return span;
+}
+function splitLine(line) {
+if (line.includes("\t")) return line.split("\t").map(s => s.trim());
+return line.split(",").map(s => s.trim());
+}
+function addStat(label, count) {
+const span = document.createElement("span");
+span.append(label + ": ");
+const strong = document.createElement("strong");
+strong.textContent = String(count);
+span.appendChild(strong);
+statsBar.appendChild(span);
+}
+function parseAndRender() {
+const lines = crmInput.value
+.split(/\r?\n/)
+.map(l => l.trim())
+.filter(Boolean);
+const parsed = lines.map(line => {
+const [controlRaw, respRaw, ...rest] = splitLine(line);
+const control = (controlRaw || "").toUpperCase();
+const resp = normalizeResp(respRaw);
+const note = rest.join(", ");
+const dict = CONTROL_DICTIONARY[control] || {
+paas: "Identify platform-enforced guardrail, admission policy, or cluster telemetry proving this control.",
+helm: "Define static Helm manifest assertion or mark N/A if fully satisfied by the PaaS layer.",
+ssp: "Replace manual procedure prose with continuous pipeline/runtime evidence source for cATO."
+};
+return { control, resp, note, ...dict };
+});
+const mode = filterSelect.value;
+const q = searchInput.value.trim().toLowerCase();
+const filtered = parsed.filter(row => {
 if (mode === "non-inherited" && row.resp === "inherited") return false;
 if (mode !== "all" && mode !== "non-inherited" && row.resp !== mode) return false;
 if (!q) return true;
@@ -273,23 +299,50 @@ return [row.control, row.resp, row.note, row.paas, row.helm, row.ssp]
 });
 latestRows = filtered;
 const inheritedCount = parsed.filter(r => r.resp === "inherited").length;
-statsBar.innerHTML = <span>Total rows: <strong>${parsed.length}</strong></span> <span>Inherited (filtered out by default): <strong>${inheritedCount}</strong></span> <span>Showing: <strong>${filtered.length}</strong></span>;
-resultBody.innerHTML = filtered.map(r => `
-\({escapeHtml(r.control)}</strong>\){r.note ? <div class="hint">${escapeHtml(r.note)}</div> : ""}
-${badgeHtml(r.resp)}${escapeHtml(r.paas)}${escapeHtml(r.helm)}${escapeHtml(r.ssp)}).join("") || No matching controls for this filter.`;
+statsBar.replaceChildren();
+addStat("Total CRM rows", parsed.length);
+addStat("Inherited (filtered out)", inheritedCount);
+addStat("Actionable controls shown", filtered.length);
+resultBody.replaceChildren();
+if (filtered.length === 0) {
+const emptyRow = document.createElement("tr");
+const emptyCell = document.createElement("td");
+emptyCell.colSpan = 5;
+emptyCell.className = "hint";
+emptyCell.textContent = "No matching controls for this filter.";
+emptyRow.appendChild(emptyCell);
+resultBody.appendChild(emptyRow);
+return;
 }
-function escapeHtml(str) {
-return String(str)
-.replace(/&/g, "&")
-.replace(/</g, "<")
-.replace(/>/g, ">")
-.replace(/"/g, """);
+filtered.forEach(r => {
+const row = document.createElement("tr");
+const c1 = document.createElement("td");
+const strong = document.createElement("strong");
+strong.textContent = r.control;
+c1.appendChild(strong);
+if (r.note) {
+const hint = document.createElement("div");
+hint.className = "hint";
+hint.textContent = r.note;
+c1.appendChild(hint);
+}
+const c2 = document.createElement("td");
+c2.appendChild(createBadge(r.resp));
+const c3 = document.createElement("td");
+c3.textContent = r.paas;
+const c4 = document.createElement("td");
+c4.textContent = r.helm;
+const c5 = document.createElement("td");
+c5.textContent = r.ssp;
+row.append(c1, c2, c3, c4, c5);
+resultBody.appendChild(row);
+});
 }
 function exportCsv() {
-const header = ["Control", "Responsibility", "CRM_Note", "Paas_Check", "Helm_Check", "cATO_Narrative"];
+const header = ["Control", "Responsibility", "CRM_Note", "PaaS_Layer_Check", "Tenant_Helm_CERP_Check", "cATO_SSP_Narrative"];
 const rows = latestRows.map(r => [r.control, r.resp, r.note, r.paas, r.helm, r.ssp]);
 const csv = [header, ...rows]
-.map(cols => cols.map(c => "${String(c).replace(/"/g, '""')}").join(","))
+.map(cols => cols.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(","))
 .join("\n");
 const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
 const url = URL.createObjectURL(blob);
@@ -299,6 +352,16 @@ a.download = "paas-devsecops-crm-matrix.csv";
 a.click();
 URL.revokeObjectURL(url);
 }
+csvFile.addEventListener("change", (e) => {
+const file = e.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = (ev) => {
+crmInput.value = ev.target.result;
+parseAndRender();
+};
+reader.readAsText(file);
+});
 document.getElementById("parseBtn").addEventListener("click", parseAndRender);
 document.getElementById("sampleBtn").addEventListener("click", () => {
 crmInput.value = SAMPLE_CRM;
