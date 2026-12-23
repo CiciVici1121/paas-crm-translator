@@ -3,171 +3,140 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DevSecOps Control Explorer & CRM Builder</title>
+  <title>DevSecOps 800-53 Rev 5 Explorer, CRM & Reference Hub</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-alt: #162032;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --infra: #8b5cf6;
-      --ato: #ec4899;
-      --cerp: #10b981;
-      --tenant: #f59e0b;
-      --ok: #22c55e;
-      --warn: #eab308;
+      --bg: #0f172a; --panel: #1e293b; --panel-alt: #162032; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+      --ok: #22c55e; --warn: #f59e0b; --ai: #a855f7; --priv: #14b8a6;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
-    .app { max-width: 1420px; margin: 0 auto; padding: 20px; }
+    .app { max-width: 1460px; margin: 0 auto; padding: 20px; }
 
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 16px; }
-    h1 { margin: 0; font-size: 1.5rem; color: var(--accent); }
-    .subtitle { margin: 4px 0 0 0; color: var(--muted); font-size: 0.88rem; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.45rem; color: var(--accent); }
+    .subtitle { margin: 3px 0 0 0; color: var(--muted); font-size: 0.86rem; }
 
-    .tabs { display: flex; gap: 8px; }
-    .tab-btn {
-      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
-      padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.88rem;
-    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn { background: var(--panel); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.86rem; }
     .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
 
-    /* Context Configurator */
-    .context-bar {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px 16px; margin-bottom: 20px; display: grid; gap: 14px;
-    }
-    .context-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; align-items: end; }
-    .field label { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 5px; font-weight: 700; }
-    .field select {
-      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 10px; border-radius: 8px; font-size: 0.88rem;
-    }
-    .overlay-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
-    .overlay-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 700; margin-right: 4px; }
-    .chip {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
-      font-size: 0.8rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border);
-      background: var(--panel-alt); color: var(--muted); user-select: none;
-    }
+    .context-bar { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; display: grid; gap: 12px; }
+    .context-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; align-items: end; }
+    .field label { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+    .field select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; font-size: 0.86rem; }
+
+    .overlay-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
+    .overlay-label { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-right: 4px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--panel-alt); color: var(--muted); user-select: none; }
     .chip input { display: none; }
-    .chip.active { background: rgba(56, 189, 248, 0.16); color: var(--text); border-color: var(--accent); }
+    .chip.active { background: rgba(56,189,248,0.16); color: var(--text); border-color: var(--accent); }
 
-    .context-summary { font-size: 0.84rem; color: #cbd5e1; background: var(--panel-alt); padding: 9px 12px; border-radius: 8px; border-left: 3px solid var(--cerp); }
+    .context-summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.83rem; color: #cbd5e1; background: var(--panel-alt); padding: 9px 12px; border-radius: 8px; border-left: 3px solid var(--ok); }
+    .btn { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.82rem; }
+    .btn-primary { background: var(--accent); color: #0f172a; border: none; }
 
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
     .b-inh { background: rgba(34,197,94,.18); color: #86efac; border: 1px solid var(--ok); }
     .b-hyb { background: rgba(56,189,248,.18); color: #7dd3fc; border: 1px solid var(--accent); }
-    .b-ten { background: rgba(245,158,11,.18); color: #fcd34d; border: 1px solid var(--tenant); }
+    .b-ten { background: rgba(245,158,11,.18); color: #fcd34d; border: 1px solid var(--warn); }
+    .b-ai { background: rgba(168,85,247,.2); color: #d8b4fe; border: 1px solid var(--ai); }
+    .b-priv { background: rgba(20,184,166,.2); color: #5eead4; border: 1px solid var(--priv); }
     .b-base { background: rgba(148,163,184,.15); color: #e2e8f0; border: 1px solid #475569; }
     .b-oob { background: rgba(100,116,139,.18); color: #94a3b8; border: 1px dashed #64748b; }
 
-    /* Explorer */
-    .explorer { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
-    @media (max-width: 900px) { .explorer { grid-template-columns: 1fr; } }
+    .explorer { display: grid; grid-template-columns: 330px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 920px) { .explorer { grid-template-columns: 1fr; } }
 
     .sidebar { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    .sidebar input, .sidebar select {
-      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      padding: 9px 12px; border-radius: 8px; font-size: 0.88rem; margin-bottom: 10px;
-    }
-    .control-list { max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-    .control-item {
-      padding: 10px 12px; border-radius: 8px; border: 1px solid transparent;
-      cursor: pointer; background: var(--panel-alt);
-    }
+    .sidebar input, .sidebar select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; font-size: 0.86rem; margin-bottom: 8px; }
+    .control-list { max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .control-item { padding: 9px 11px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; background: var(--panel-alt); }
     .control-item:hover { border-color: var(--accent); }
     .control-item.active { background: rgba(56,189,248,0.14); border-color: var(--accent); }
-    .ci-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.9rem; color: var(--accent); }
-    .ci-name { font-size: 0.8rem; color: #cbd5e1; margin-top: 2px; }
+    .ci-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; font-size: 0.88rem; color: var(--accent); }
+    .ci-name { font-size: 0.79rem; color: #cbd5e1; margin-top: 2px; }
 
-    .detail { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
-    .detail-header { border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 18px; }
-    .detail-title { margin: 0; font-size: 1.5rem; }
-    .detail-sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .detail { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
+    .detail-header { border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 16px; }
+    .detail-title { margin: 0; font-size: 1.45rem; }
+    .detail-sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-    @media (max-width: 750px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 780px) { .grid-2 { grid-template-columns: 1fr; } }
 
-    .card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .card h3 { margin: 0 0 10px 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
-    .card p { margin: 0; font-size: 0.91rem; }
-    .card.highlight { border-left: 4px solid var(--accent); }
-    .card.sca { border-left: 4px solid var(--tenant); }
+    .card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 15px; }
+    .card h3 { margin: 0 0 8px 0; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+    .card p { margin: 0; font-size: 0.9rem; }
+    .highlight { border-left: 4px solid var(--accent); }
+    .sca { border-left: 4px solid var(--warn); }
 
-    .resp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
-    @media (max-width: 900px) { .resp-grid { grid-template-columns: 1fr 1fr; } }
-    .resp-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
-    .resp-box .role { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
-    .resp-box .desc { font-size: 0.82rem; color: #cbd5e1; }
+    .resp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 6px; }
+    @media (max-width: 920px) { .resp-grid { grid-template-columns: 1fr 1fr; } }
+    .resp-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 11px; }
+    .resp-box .role { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; margin-bottom: 5px; }
+    .resp-box .desc { font-size: 0.81rem; color: #cbd5e1; }
 
-    ul.clean { margin: 0; padding-left: 18px; font-size: 0.9rem; }
+    ul.clean { margin: 0; padding-left: 18px; font-size: 0.88rem; }
     ul.clean li { margin-bottom: 6px; }
 
-    /* Table View */
     .hidden { display: none !important; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-    .toolbar input { flex: 1; min-width: 220px; background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 9px 12px; border-radius: 8px; }
-    .toolbar select, .btn { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 9px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; }
-    .btn-primary { background: var(--accent); color: #0f172a; border: none; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .toolbar input { flex: 1; min-width: 220px; background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; }
+    .toolbar select { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; }
     .table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
     table { width: 100%; border-collapse: collapse; text-align: left; }
-    th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: 0.85rem; }
-    th { background: var(--panel-alt); color: var(--muted); font-size: 0.74rem; text-transform: uppercase; }
-    tr:hover { background: rgba(255,255,255,0.02); }
+    th, td { padding: 11px 13px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: 0.84rem; }
+    th { background: var(--panel-alt); color: var(--muted); font-size: 0.73rem; text-transform: uppercase; }
+    a { color: var(--accent); }
   </style>
 </head>
 <body>
   <div class="app">
     <header>
       <div>
-        <h1>DevSecOps Control Explorer &amp; CRM Builder</h1>
-        <p class="subtitle">Configurable NIST 800-53 Rev 5 shared-responsibility translator for multi-tenant Helm / CtF pipelines</p>
+        <h1>DevSecOps 800-53 Rev 5 Explorer, CRM &amp; Reference Hub</h1>
+        <p class="subtitle">Multi-tenant shared responsibility, Privacy &amp; AI overlays, OSS/Licensed tooling, and DoD CIO alignment</p>
       </div>
       <div class="tabs">
         <button class="tab-btn active" id="tabExplorer" onclick="switchTab('explorer')">Control Explorer</button>
-        <button class="tab-btn" id="tabMatrix" onclick="switchTab('matrix')">Full CRM Table</button>
+        <button class="tab-btn" id="tabMatrix" onclick="switchTab('matrix')">CRM Table</button>
+        <button class="tab-btn" id="tabRefs" onclick="switchTab('refs')">DoD CIO &amp; Resources</button>
       </div>
     </header>
 
-    <!-- CONFIGURABLE ENVIRONMENT, BASELINE & OVERLAYS -->
     <section class="context-bar">
       <div class="context-row">
         <div class="field">
           <label for="envSelect">Environment</label>
           <select id="envSelect" onchange="onContextChange()">
             <option value="Cloud" selected>Cloud</option>
-            <option value="Hybrid">Hybrid (Cloud + On-Prem)</option>
-            <option value="On-Prem">On-Premises / Datacenter</option>
+            <option value="Hybrid">Hybrid</option>
+            <option value="On-Prem">On-Premises</option>
           </select>
         </div>
-
         <div class="field" id="cspField">
           <label for="cspSelect">Cloud Provider</label>
           <select id="cspSelect" onchange="onContextChange()">
             <option value="AWS" selected>AWS</option>
             <option value="Azure">Microsoft Azure</option>
             <option value="GCP">Google Cloud (GCP)</option>
-            <option value="Sovereign">Sovereign / Private Cloud</option>
+            <option value="Sovereign">Sovereign / Private</option>
           </select>
         </div>
-
         <div class="field">
           <label for="serviceModelSelect">Service Model</label>
           <select id="serviceModelSelect" onchange="onContextChange()">
-            <option value="CaaS">CaaS / Managed Kubernetes</option>
+            <option value="CaaS" selected>CaaS / Kubernetes</option>
             <option value="PaaS">PaaS</option>
             <option value="IaaS">IaaS</option>
             <option value="SaaS">SaaS</option>
           </select>
         </div>
-
         <div class="field">
-          <label for="ciaBaselineSelect">CIA Baseline (Impact)</label>
+          <label for="ciaBaselineSelect">CIA Baseline</label>
           <select id="ciaBaselineSelect" onchange="onContextChange()">
             <option value="Low">Low</option>
             <option value="Moderate">Moderate</option>
@@ -177,57 +146,107 @@
       </div>
 
       <div class="overlay-row">
-        <span class="overlay-label">Active Overlays:</span>
+        <span class="overlay-label">Overlays:</span>
         <label class="chip active"><input type="checkbox" value="IL5" checked onchange="onContextChange()"> DoD IL5</label>
         <label class="chip active"><input type="checkbox" value="cATO" checked onchange="onContextChange()"> DevSecOps / cATO</label>
+        <label class="chip active"><input type="checkbox" value="AI" checked onchange="onContextChange()"> AI / LLM Overlay</label>
+        <label class="chip active"><input type="checkbox" value="Privacy" checked onchange="onContextChange()"> Privacy / PII</label>
         <label class="chip"><input type="checkbox" value="JSIG" onchange="onContextChange()"> CNSSI 1253 / JSIG</label>
         <label class="chip"><input type="checkbox" value="FedRAMP" onchange="onContextChange()"> FedRAMP High</label>
       </div>
 
-      <div class="context-summary" id="contextSummary"></div>
+      <div class="context-summary">
+        <span id="contextSummary"></span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <label class="btn" style="margin:0;">
+            Load OSCAL/JSON Catalog
+            <input type="file" id="catalogFile" accept=".json" style="display:none" onchange="loadCatalogFile(event)">
+          </label>
+          <button class="btn btn-primary" onclick="exportCSV()">Export CRM CSV</button>
+        </div>
+      </div>
     </section>
 
-    <!-- VIEW 1: EXPLORER -->
     <section id="viewExplorer" class="explorer">
       <aside class="sidebar">
-        <input type="text" id="expSearch" placeholder="Search ID, name, keyword..." oninput="renderList()" />
-        <select id="expFilter" onchange="renderList()">
-          <option value="ALL">All Responsibility Types</option>
-          <option value="Inherited">Inherited (Infra / ATO)</option>
-          <option value="Hybrid">Hybrid (Pipeline + Tenant)</option>
-          <option value="Tenant">Tenant-Owned (Helm / App)</option>
+        <input type="text" id="expSearch" placeholder="Search ID, family, AI, privacy..." oninput="renderList()" />
+        <select id="familyFilter" onchange="renderList()">
+          <option value="ALL">All 20 NIST Families</option>
+          <option value="AC">AC - Access Control</option>
+          <option value="AT">AT - Awareness &amp; Training</option>
+          <option value="AU">AU - Audit &amp; Accountability</option>
+          <option value="CA">CA - Assessment, Auth &amp; Monitoring</option>
+          <option value="CM">CM - Configuration Management</option>
+          <option value="CP">CP - Contingency Planning</option>
+          <option value="IA">IA - Identification &amp; Authentication</option>
+          <option value="IR">IR - Incident Response</option>
+          <option value="MA">MA - Maintenance</option>
+          <option value="MP">MP - Media Protection</option>
+          <option value="PE">PE - Physical &amp; Environmental</option>
+          <option value="PL">PL - Planning</option>
+          <option value="PM">PM - Program Management</option>
+          <option value="PS">PS - Personnel Security</option>
+          <option value="PT">PT - PII Processing &amp; Transparency</option>
+          <option value="RA">RA - Risk Assessment</option>
+          <option value="SA">SA - System &amp; Services Acquisition</option>
+          <option value="SC">SC - System &amp; Comms Protection</option>
+          <option value="SI">SI - System &amp; Information Integrity</option>
+          <option value="SR">SR - Supply Chain Risk Management</option>
+        </select>
+        <select id="tagFilter" onchange="renderList()">
+          <option value="ALL">All Domains</option>
+          <option value="AI">AI / LLM Relevant</option>
+          <option value="Privacy">Privacy / PII Relevant</option>
         </select>
         <div class="control-list" id="controlList"></div>
       </aside>
       <main class="detail" id="detailPane"></main>
     </section>
 
-    <!-- VIEW 2: FULL CRM MATRIX -->
     <section id="viewMatrix" class="hidden">
       <div class="toolbar">
-        <input type="text" id="tblSearch" placeholder="Filter CRM table..." oninput="renderTable()" />
-        <select id="tblFilter" onchange="renderTable()">
-          <option value="ALL">All Responsibility Types</option>
-          <option value="Inherited">Inherited</option>
-          <option value="Hybrid">Hybrid</option>
-          <option value="Tenant">Tenant-Owned</option>
+        <input type="text" id="tblSearch" placeholder="Filter CRM rows..." oninput="renderTable()" />
+        <select id="tblTag" onchange="renderTable()">
+          <option value="ALL">All Domains</option>
+          <option value="AI">AI / LLM</option>
+          <option value="Privacy">Privacy / PII</option>
         </select>
-        <button class="btn btn-primary" onclick="exportCSV()">Export CRM to CSV</button>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Control</th>
+              <th>Domains</th>
               <th>Baseline Fit</th>
               <th>Computed Type</th>
-              <th>Infra / Host Owner</th>
-              <th>Pipeline (CERP) &amp; Tenant (Helm)</th>
-              <th>Evidence</th>
+              <th>OSS vs. Licensed</th>
+              <th>CERP / Staging Evidence</th>
             </tr>
           </thead>
           <tbody id="crmBody"></tbody>
         </table>
+      </div>
+    </section>
+
+    <section id="viewRefs" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h3>NIST SP 800-53 Rev. 5 &amp; AI References</h3>
+          <ul class="clean">
+            <li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final" target="_blank" rel="noopener">NIST SP 800-53 Rev. 5 (incl. Release 5.2.0 &amp; OSCAL JSON/YAML)</a></li>
+            <li><a href="https://csrc.nist.rip/Projects/cosais" target="_blank" rel="noopener">NIST SP 800-53 Control Overlays for Securing AI Systems (COSAiS)</a></li>
+            <li>Use OSCAL catalog JSON to expand every base control and enhancement dynamically in this tool.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>DoD CIO DevSecOps &amp; cATO References</h3>
+          <ul class="clean">
+            <li><a href="https://dodcio.defense.gov/Portals/0/Documents/Library/DevSecOpsActivitesToolsGuidebook.pdf" target="_blank" rel="noopener">DoD Enterprise DevSecOps Activities &amp; Tools Guidebook</a></li>
+            <li><a href="https://dodcio.defense.gov/Portals/0/Documents/DoD%20Enterprise%20DevSecOps%20Reference%20Design%20v1.0_Public%20Release.pdf" target="_blank" rel="noopener">DoD Enterprise DevSecOps Reference Design</a></li>
+            <li>Map MVP vs. preferred pipeline gates and SSDF evidence to your CtF package.</li>
+          </ul>
+        </div>
       </div>
     </section>
   </div>
@@ -235,299 +254,192 @@
   <script>
     const baselineRank = { Low: 1, Moderate: 2, High: 3 };
 
-    const controls = [
+    const baseControls = [
       {
-        id: "CM-2",
-        name: "Baseline Configuration",
-        family: "Configuration Management",
-        minBaseline: "Low",
-        baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
-        legacyRmf: "Develop, document, and maintain a current baseline configuration under configuration control.",
-        devsecops: "Your versioned Helm chart + pinned container image digest (SHA256) IS the baseline. No manual changes inside staging or production clusters.",
-        scaPushback: "Replace static hardware/software spreadsheets with Git commit SHAs, Helm values, and SBOMs generated in the pipeline.",
-        overlays: {
-          IL5: "Requires FIPS-aligned hardened images and tracked deviation approvals for mission enclaves.",
-          cATO: "Continuous drift detection replaces periodic manual baseline re-reviews.",
-          JSIG: "Map classified enclave exceptions to formal waiver records rather than manual checklist edits.",
-          FedRAMP: "Maintain baseline configuration documentation tied to authorized service offering boundaries."
-        },
-        requirements: [
-          "Pin container images by immutable digest (SHA256), not mutable tags.",
-          "Promote changes exclusively via pull requests into the CERP pipeline.",
-          "Attach an SBOM reflecting the exact packaged application dependencies."
-        ],
-        evidence: "Git tag/commit + CERP promotion log + SBOM artifact."
+        id: "AC-6", family: "AC", name: "Least Privilege", minBaseline: "Moderate",
+        tags: ["AI"], baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Tenant", SaaS: "Inherited" },
+        devsecops: "Non-root containers, read-only rootfs, and scoped RBAC/agent tool permissions enforced at admission.",
+        scaPushback: "Focus on pod securityContext, IAM roles, and AI tool/API scopes—not legacy host SSH checklists.",
+        ossTools: "Kyverno, OPA Gatekeeper, Pod Security Admission",
+        licensedTools: "Prisma Cloud, Wiz, Enterprise CNAPP",
+        aiNote: "Restrict LLM/agent tool-calling credentials and retrieval connectors to read-only least privilege.",
+        privacyNote: "Limit query access on PII tables/indices to authorized service accounts.",
+        evidence: "Admission policy logs + Helm RBAC/securityContext manifests."
       },
       {
-        id: "RA-5",
-        name: "Vulnerability Monitoring and Scanning",
-        family: "Risk Assessment",
-        minBaseline: "Low",
-        baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
-        legacyRmf: "Monitor and scan for vulnerabilities in the system and hosted applications; remediate flaws per risk assessments.",
-        devsecops: "Automated image/SBOM scanners run inside the isolated CERP container on every Helm submission. Tenants do not run credentialed OS scans against host nodes.",
-        scaPushback: "Container vulnerability + reachability scanning satisfies ephemeral workload vetting; don't force tenants to run legacy host-agent scans on managed nodes.",
-        overlays: {
-          IL5: "Enforce strict CAT I/Critical remediation SLAs and document mission-risk POA&Ms.",
-          cATO: "Gate Certificate to Field (CtF) issuance on automated scan pass/fail thresholds.",
-          JSIG: "Provide documented POA&M inheritance links for any unpatched upstream findings.",
-          FedRAMP: "Align scan cadence and SLA reporting to FedRAMP vulnerability management timelines."
-        },
-        requirements: [
-          "Run automated CVE + SBOM scanning in the isolated CERP container.",
-          "Block or require formal risk acceptance for Critical/High findings.",
-          "Re-scan on base image updates or Helm chart dependency changes."
-        ],
-        evidence: "CERP vulnerability report + SBOM + approved risk-acceptance/CtF record."
+        id: "AU-2", family: "AU", name: "Event Logging", minBaseline: "Low",
+        tags: ["AI", "Privacy"], baseType: { IaaS: "Hybrid", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
+        devsecops: "Structured stdout/stderr logging shipped by the platform; strip secrets and PII before ingestion.",
+        scaPushback: "Avoid duplicate sidecar SIEM agents when cluster logging already ingests container streams.",
+        ossTools: "Fluent Bit, OpenTelemetry Collector",
+        licensedTools: "Splunk Enterprise, Datadog, Cribl",
+        aiNote: "Log model version, prompt hash, safety-filter triggers, and tool invocations (avoiding raw PII dumps).",
+        privacyNote: "Redaction filters prevent SSN/PII leakage into log indexes.",
+        evidence: "Tenant Staging log-ingestion check + redaction test output."
       },
       {
-        id: "AC-6",
-        name: "Least Privilege",
-        family: "Access Control",
-        minBaseline: "Moderate",
-        baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Tenant", SaaS: "Inherited" },
-        legacyRmf: "Employ least privilege, allowing only authorized accesses for users and processes necessary to accomplish assigned tasks.",
-        devsecops: "Enforce non-root container execution, dropped capabilities, and scoped RBAC via policy-as-code before promotion into Tenant Staging.",
-        scaPushback: "Anchor reviews on pod securityContext and RBAC least privilege—tenants shouldn't have host/node SSH access in the first place.",
-        overlays: {
-          IL5: "Disallow privileged containers, host namespaces, and unvetted cluster-admin bindings.",
-          cATO: "Automate admission checks (OPA/Kyverno/PSA) inside CERP and staging.",
-          JSIG: "Document privileged role separation for operators and automated service accounts.",
-          FedRAMP: "Verify IAM/RBAC scoping aligns with least-privilege boundary policies."
-        },
-        requirements: [
-          "Run containers as non-root UID with read-only root filesystem where feasible.",
-          "Scope ServiceAccounts, Roles, and RoleBindings to minimum required verbs.",
-          "Reject privileged escalation flags during pipeline validation."
-        ],
-        evidence: "Policy-as-code gate output + Helm RBAC/securityContext manifests."
+        id: "CA-6", family: "CA", name: "Authorization", minBaseline: "Low",
+        tags: [], baseType: { IaaS: "Inherited", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
+        devsecops: "Umbrella ATO covers the enclave; CERP + Staging issues a scoped Certificate to Field (CtF) per app.",
+        scaPushback: "Separate platform ATO authority from per-release CtF gating.",
+        ossTools: "OSCAL CLI, Compliance Trestle",
+        licensedTools: "eMASS integrations, Enterprise GRC suites",
+        aiNote: "Re-verify CtF scope when swapping foundation models or adding agentic write actions.",
+        privacyNote: "Confirm PIA/DPIA alignment before processing regulated personal data.",
+        evidence: "ATO inheritance reference + signed CtF tied to Helm digest."
       },
       {
-        id: "SC-7",
-        name: "Boundary Protection",
-        family: "System and Communications Protection",
-        minBaseline: "Low",
-        baseType: { IaaS: "Hybrid", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
-        legacyRmf: "Monitor and control communications at external managed interfaces and key internal interfaces.",
-        devsecops: "Perimeter firewalls, transit gateways, and ingress enforcement live at the infrastructure/platform layer; tenants declare explicit ports and NetworkPolicies in Helm.",
-        scaPushback: "Don't re-accredit the enclave perimeter per app. Validate the tenant's declared ingress/egress ports against the platform's boundary rules.",
-        overlays: {
-          IL5: "Verify enclave egress controls and approved transport encryption across boundaries.",
-          cATO: "Flag undeclared external endpoints or wildcard egress rules in Helm PRs.",
-          JSIG: "Document cross-domain or enclave interconnection agreements separately from app CtF.",
-          FedRAMP: "Reference authorized boundary diagrams and TLS termination points."
-        },
-        requirements: [
-          "Declare required ingress/egress ports and protocols explicitly.",
-          "Route external traffic through approved ingress/service-mesh controls.",
-          "Prohibit unauthorized lateral movement between tenant namespaces."
-        ],
-        evidence: "Inherited boundary attestation + Helm NetworkPolicy / ingress config."
+        id: "CM-2", family: "CM", name: "Baseline Configuration", minBaseline: "Low",
+        tags: ["AI"], baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
+        devsecops: "Versioned Helm chart + SHA256 image digest + SBOM IS the baseline; zero manual drift.",
+        scaPushback: "Replace static inventory spreadsheets with Git commits and immutable digests.",
+        ossTools: "Syft, Argo CD, Helm",
+        licensedTools: "Anchore Enterprise, JFrog Xray",
+        aiNote: "Pin model weights, tokenizer versions, system prompts, and RAG chunking configs.",
+        privacyNote: "Track approved data-source schemas used for training/fine-tuning.",
+        evidence: "Git tag/SHA + CERP promotion log + SBOM."
       },
       {
-        id: "AU-2",
-        name: "Event Logging",
-        family: "Audit and Accountability",
-        minBaseline: "Low",
-        baseType: { IaaS: "Hybrid", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
-        legacyRmf: "Identify the types of events the system is capable of logging in support of audit.",
-        devsecops: "Centralized log shipping is provided by the platform/cloud layer. Apps just emit structured security/auth events to stdout/stderr without leaking secrets.",
-        scaPushback: "Avoid sidecar/agent sprawl when the platform already ingests pod stdout/stderr and audit streams.",
-        overlays: {
-          IL5: "Ensure audit records capture identity, timestamp, outcome, and source without PII/secret leaks.",
-          cATO: "Verify log emission during automated Tenant Staging smoke tests.",
-          JSIG: "Confirm retention/forwarding satisfies classified or mission audit mandates.",
-          FedRAMP: "Align event categories with FedRAMP audit log content expectations."
-        },
-        requirements: [
-          "Emit structured auth, access-denied, and admin-action events to stdout/stderr.",
-          "Strip secrets, tokens, and unnecessary sensitive payloads from logs.",
-          "Confirm visibility in staging log aggregation before CtF."
-        ],
-        evidence: "Staging log-ingestion check + sample structured audit event output."
+        id: "PT-2", family: "PT", name: "Authority to Process Personally Identifiable Information", minBaseline: "Low",
+        tags: ["Privacy"], baseType: { IaaS: "Tenant", CaaS: "Tenant", PaaS: "Tenant", SaaS: "Hybrid" },
+        devsecops: "Verify legal/mission authority and tenant data-classification tags before enabling PII workflows.",
+        scaPushback: "Treat privacy authority as a pre-promotion intake gate in CERP, not an afterthought.",
+        ossTools: "OPA policy checks on Helm metadata labels",
+        licensedTools: "OneTrust, BigID, GRC privacy modules",
+        aiNote: "Block PII/CUI ingestion into external or unapproved LLM endpoints.",
+        privacyNote: "Core Rev. 5 privacy control—maps directly to Privacy Act / PIA artifacts.",
+        evidence: "Approved PII intake tag + privacy authority reference."
       },
       {
-        id: "SA-11",
-        name: "Developer Testing and Evaluation",
-        family: "System and Services Acquisition",
-        minBaseline: "Moderate",
-        baseType: { IaaS: "Tenant", CaaS: "Tenant", PaaS: "Tenant", SaaS: "Hybrid" },
-        legacyRmf: "Require developer security assessment plans and static/dynamic testing of components and services.",
-        devsecops: "Shift-left: tenants run SAST, DAST, and dependency checks prior to Helm submission; CERP validates artifact integrity and staging health.",
-        scaPushback: "Accept automated CI/CD test attestations tied to the release build instead of demanding manual test-plan binders.",
-        overlays: {
-          IL5: "Require verification of third-party components against supply-chain risk rules.",
-          cATO: "Tie test evidence digests to the exact Helm chart/image promoted for CtF.",
-          JSIG: "Capture evaluator sign-off notes for high-risk custom code modules.",
-          FedRAMP: "Retain flaw/testing records aligned with continuous monitoring packages."
-        },
-        requirements: [
-          "Provide SAST/DAST/dependency-check results for the submitted release.",
-          "Pass readiness/liveness and functional checks in Tenant Staging.",
-          "Remediate blocking defects before CtF approval."
-        ],
-        evidence: "CI/CD scan attestation + Tenant Staging verification log."
+        id: "RA-5", family: "RA", name: "Vulnerability Monitoring and Scanning", minBaseline: "Low",
+        tags: ["AI"], baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
+        devsecops: "Automated CVE, SBOM, and secret scanning in the isolated CERP container on every submission.",
+        scaPushback: "Container/SBOM scanning fits ephemeral workloads better than legacy host-agent assumptions.",
+        ossTools: "Trivy, Grype, Gitleaks",
+        licensedTools: "Anchore Enterprise, Snyk, Veracode",
+        aiNote: "Combine CVE scans with prompt-injection, jailbreak, and data-poisoning evaluations.",
+        privacyNote: "Scan datasets/artifacts for accidental PII/credential exposure.",
+        evidence: "CERP scan report + POA&M/risk-acceptance disposition."
       },
       {
-        id: "SC-28",
-        name: "Protection of Information at Rest",
-        family: "System and Communications Protection",
-        minBaseline: "Moderate",
-        baseType: { IaaS: "Hybrid", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
-        legacyRmf: "Protect confidentiality and integrity of information at rest using validated cryptography.",
-        devsecops: "Volume/storage encryption is inherited from the cloud/platform layer. Tenants must not embed hardcoded keys or unencrypted secrets inside Helm charts.",
-        scaPushback: "Focus tenant checks on secret scanning and KMS/vault injection rather than re-proving underlying EBS/managed-disk encryption.",
-        overlays: {
-          IL5: "Enforce FIPS-validated cryptographic modules for data at rest and key wrapping.",
-          cATO: "Run automated secret detection inside CERP on charts and layers.",
-          JSIG: "Confirm key-management ownership matches enclave classification rules.",
-          FedRAMP: "Verify FIPS 140-2/3 validated encryption inheritance statement."
-        },
-        requirements: [
-          "No secrets, tokens, or private keys in Git or Helm values.",
-          "Use approved secret injection / KMS-backed storage classes.",
-          "Encrypt application-level sensitive datasets where required."
-        ],
-        evidence: "Inherited storage crypto statement + CERP secret-scan pass."
+        id: "SA-11", family: "SA", name: "Developer Testing and Evaluation", minBaseline: "Moderate",
+        tags: ["AI"], baseType: { IaaS: "Tenant", CaaS: "Tenant", PaaS: "Tenant", SaaS: "Hybrid" },
+        devsecops: "Shift-left SAST/DAST/dependency tests by tenant; CERP verifies staging health and gates.",
+        scaPushback: "Accept automated CI attestations bound to the release artifact.",
+        ossTools: "Semgrep, OWASP ZAP, cosign attestations",
+        licensedTools: "Checkmarx, SonarQube Enterprise, Snyk",
+        aiNote: "Include regression evals for hallucination, groundedness, and adversarial prompts.",
+        privacyNote: "Verify synthetic/masked test data rather than production PII.",
+        evidence: "Signed test attestation + Tenant Staging smoke test."
       },
       {
-        id: "CA-6",
-        name: "Authorization",
-        family: "Assessment, Authorization, and Monitoring",
-        minBaseline: "Low",
-        baseType: { IaaS: "Inherited", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
-        legacyRmf: "Assign an Authorizing Official (AO) to authorize system operation prior to deployment.",
-        devsecops: "The umbrella ATO covers the enclave/platform; your CERP + Tenant Staging pipeline issues a scoped Certificate to Field (CtF) for approved 3rd-party apps.",
-        scaPushback: "Separate umbrella ATO governance from per-app CtF gating so tenants don't stall in full RMF re-authorization.",
-        overlays: {
-          IL5: "Confirm app data sensitivity remains within the authorized IL5 envelope.",
-          cATO: "Issue time-bound or version-bound CtF artifacts tied to pipeline checks.",
-          JSIG: "Document AO delegation and inheritance boundaries clearly in the CRM.",
-          FedRAMP: "Maintain authorization boundary alignment with the ATO package."
-        },
-        requirements: [
-          "Verify enclave/classification fit before CtF issuance.",
-          "Require re-evaluation on major architecture or data-sensitivity shifts.",
-          "Archive CtF approval linked to the Helm chart version."
-        ],
-        evidence: "Umbrella ATO reference + signed CtF record for the release."
+        id: "SC-7", family: "SC", name: "Boundary Protection", minBaseline: "Low",
+        tags: ["AI", "Privacy"], baseType: { IaaS: "Hybrid", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
+        devsecops: "Cloud/enclave boundary is inherited; tenants declare explicit NetworkPolicies and egress rules.",
+        scaPushback: "Don't re-accredit the enclave perimeter per microservice.",
+        ossTools: "Cilium NetworkPolicies, Istio",
+        licensedTools: "Palo Alto Prisma, Tigera Calico Enterprise",
+        aiNote: "Block unauthorized outbound LLM API egress; enforce internal model-gateway routing.",
+        privacyNote: "Prevent cross-tenant data egress across namespaces.",
+        evidence: "Boundary inheritance + Helm NetworkPolicy manifest."
+      },
+      {
+        id: "SC-28", family: "SC", name: "Protection of Information at Rest", minBaseline: "Moderate",
+        tags: ["Privacy"], baseType: { IaaS: "Hybrid", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
+        devsecops: "Inherited storage/KMS encryption; CERP blocks hardcoded secrets in charts and images.",
+        scaPushback: "Focus tenant checks on secret scanning and key injection.",
+        ossTools: "External Secrets Operator, gitleaks",
+        licensedTools: "HashiCorp Vault, Cloud KMS / HSM",
+        aiNote: "Encrypt vector DBs, embeddings, and fine-tuned checkpoints at rest.",
+        privacyNote: "Protect stored PII/PHI/CUI volumes with approved crypto.",
+        evidence: "Crypto inheritance statement + secret-scan pass."
+      },
+      {
+        id: "SR-3", family: "SR", name: "Supply Chain Controls and Processes", minBaseline: "Moderate",
+        tags: ["AI", "Privacy"], baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
+        devsecops: "Provenance verification, signed artifacts, and vetted third-party/open-source components.",
+        scaPushback: "Use SLSA/SBOM attestations instead of ad-hoc vendor questionnaires.",
+        ossTools: "Sigstore Cosign, GUAC, SLSA Verifier",
+        licensedTools: "Chainguard, JFrog, Anchore",
+        aiNote: "Vet upstream model publishers, licensing, and training-data provenance.",
+        privacyNote: "Verify third-party processors/sub-processors under data agreements.",
+        evidence: "Signature verification log + SBOM/provenance record."
       }
     ];
 
+    let controls = [...baseControls];
     let selectedId = controls[0].id;
 
     function getContext() {
-      const env = document.getElementById("envSelect").value;
-      const csp = document.getElementById("cspSelect").value;
-      const serviceModel = document.getElementById("serviceModelSelect").value;
-      const ciaBaseline = document.getElementById("ciaBaselineSelect").value;
-      const overlays = Array.from(document.querySelectorAll(".overlay-row input:checked")).map(i => i.value);
-      return { env, csp, serviceModel, ciaBaseline, overlays };
+      return {
+        env: document.getElementById("envSelect").value,
+        csp: document.getElementById("cspSelect").value,
+        serviceModel: document.getElementById("serviceModelSelect").value,
+        ciaBaseline: document.getElementById("ciaBaselineSelect").value,
+        overlays: Array.from(document.querySelectorAll(".overlay-row input:checked")).map(i => i.value)
+      };
     }
 
     function infraLabel(ctx) {
-      if (ctx.env === "On-Prem") return "On-Prem Infra / Ops";
-      if (ctx.env === "Hybrid") return `${ctx.csp} + On-Prem Infra`;
-      return `${ctx.csp} Cloud (${ctx.serviceModel})`;
+      if (ctx.env === "On-Prem") return "On-Prem Infra";
+      if (ctx.env === "Hybrid") return `${ctx.csp} + On-Prem`;
+      return `${ctx.csp} Cloud`;
     }
 
     function computeType(ctrl, ctx) {
-      if (ctx.env === "On-Prem" && ctrl.baseType[ctx.serviceModel] === "Inherited") return "Hybrid";
-      return ctrl.baseType[ctx.serviceModel] || "Hybrid";
+      const t = (ctrl.baseType && ctrl.baseType[ctx.serviceModel]) || "Hybrid";
+      if (ctx.env === "On-Prem" && t === "Inherited") return "Hybrid";
+      return t;
     }
 
-    function computeSplit(ctrl, ctx) {
-      const infra = infraLabel(ctx);
-      const sm = ctx.serviceModel;
-      const type = computeType(ctrl, ctx);
+    function badgeForType(t) {
+      return t === "Inherited" ? "b-inh" : t === "Hybrid" ? "b-hyb" : "b-ten";
+    }
 
-      let infraText = "";
-      if (sm === "IaaS") infraText = `Owns compute, storage, network, and hypervisor in ${infra}; tenant manages guest OS/app controls.`;
-      else if (sm === "CaaS") infraText = `Owns nodes, control plane, CNI, and base enclave in ${infra}; pods inherit host hardening.`;
-      else if (sm === "PaaS") infraText = `Owns runtime, OS patching, platform scaling, and core security in ${infra}.`;
-      else infraText = `Owns full stack, hosting, and core controls under ${infra} SaaS boundary.`;
-
-      const atoText = ctx.overlays.includes("IL5")
-        ? "Enclave AO / governance sets IL5 risk ceiling & umbrella ATO."
-        : "System AO / governance owns overall authorization envelope.";
-
-      const cerpText = type === "Inherited"
-        ? "Verifies compatibility & metadata only; minimal re-testing needed."
-        : "Isolated CERP container runs scans, policy-as-code, and staging gates for CtF.";
-
-      const tenantText = sm === "SaaS"
-        ? "Configures tenant access, integrations, and data-handling policies."
-        : "Submits Helm chart, pins digests, and remediates app/image findings.";
-
-      return { infra, infraText, atoText, cerpText, tenantText };
+    function switchTab(tab) {
+      document.getElementById("viewExplorer").classList.toggle("hidden", tab !== "explorer");
+      document.getElementById("viewMatrix").classList.toggle("hidden", tab !== "matrix");
+      document.getElementById("tabExplorer").classList.toggle("active", tab === "explorer");
+      document.getElementById("tabMatrix").classList.toggle("active", tab === "matrix");
+      document.getElementById("viewRefs").classList.toggle("hidden", tab !== "refs");
+      document.getElementById("tabRefs").classList.toggle("active", tab === "refs");
     }
 
     function onContextChange() {
       const ctx = getContext();
       document.getElementById("cspField").classList.toggle("hidden", ctx.env === "On-Prem");
-      document.querySelectorAll(".overlay-row .chip").forEach(chip => {
-        chip.classList.toggle("active", chip.querySelector("input").checked);
-      });
-
-      const envPart = ctx.env === "On-Prem" ? "On-Prem" : `${ctx.env} (${ctx.csp})`;
-      const ovPart = ctx.overlays.length ? ctx.overlays.join(", ") : "None";
+      document.querySelectorAll(".overlay-row .chip").forEach(c => c.classList.toggle("active", c.querySelector("input").checked));
+      const envStr = ctx.env === "On-Prem" ? "On-Prem" : `${ctx.env} (${ctx.csp})`;
       document.getElementById("contextSummary").textContent =
-        `Active Profile: ${envPart} • ${ctx.serviceModel} • CIA Baseline: ${ctx.ciaBaseline} • Overlays: ${ovPart}`;
-
-      renderList();
-      renderDetail();
-      renderTable();
-    }
-
-    function badgeForType(type) {
-      if (type === "Inherited") return "b-inh";
-      if (type === "Hybrid") return "b-hyb";
-      return "b-ten";
-    }
-
-    function inBaseline(ctrl, ciaBaseline) {
-      return baselineRank[ciaBaseline] >= baselineRank[ctrl.minBaseline];
-    }
-
-    function switchTab(tab) {
-      const isExp = tab === "explorer";
-      document.getElementById("viewExplorer").classList.toggle("hidden", !isExp);
-      document.getElementById("viewMatrix").classList.toggle("hidden", isExp);
-      document.getElementById("tabExplorer").classList.toggle("active", isExp);
-      document.getElementById("tabMatrix").classList.toggle("active", !isExp);
+        `${envStr} • ${ctx.serviceModel} • CIA: ${ctx.ciaBaseline} • Overlays: ${ctx.overlays.join(", ") || "None"} • Catalog: ${controls.length} controls`;
+      renderList(); renderDetail(); renderTable();
     }
 
     function renderList() {
       const ctx = getContext();
       const q = document.getElementById("expSearch").value.toLowerCase();
-      const f = document.getElementById("expFilter").value;
+      const fam = document.getElementById("familyFilter").value;
+      const tag = document.getElementById("tagFilter").value;
       const list = document.getElementById("controlList");
       list.innerHTML = "";
 
       const filtered = controls.filter(c => {
-        const type = computeType(c, ctx);
-        const matchType = f === "ALL" || type === f;
-        const matchQ = c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || c.devsecops.toLowerCase().includes(q);
-        return matchType && matchQ;
+        if (fam !== "ALL" && c.family !== fam) return false;
+        if (tag !== "ALL" && !(c.tags || []).includes(tag)) return false;
+        return `${c.id} ${c.name} ${c.devsecops}`.toLowerCase().includes(q);
       });
 
       filtered.forEach(c => {
         const type = computeType(c, ctx);
-        const fit = inBaseline(c, ctx.ciaBaseline);
+        const fit = baselineRank[ctx.ciaBaseline] >= baselineRank[c.minBaseline || "Low"];
         const div = document.createElement("div");
         div.className = "control-item" + (c.id === selectedId ? " active" : "");
         div.onclick = () => { selectedId = c.id; renderList(); renderDetail(); };
-        div.innerHTML = `
-          <div class="ci-top">
-            <span>${c.id}</span>
-            <span class="badge ${fit ? badgeForType(type) : "b-oob"}">${fit ? type : "Below Min"}</span>
-          </div>
-          <div class="ci-name">${c.name}</div>
-        `;
+        div.innerHTML = `<div class="ci-top"><span>${c.id}</span><span class="badge ${fit ? badgeForType(type) : "b-oob"}">${fit ? type : "Min " + (c.minBaseline || "Low")}</span></div><div class="ci-name">${c.name}</div>`;
         list.appendChild(div);
       });
 
-      if (filtered.length > 0 && !filtered.some(c => c.id === selectedId)) {
+      if (filtered.length && !filtered.some(c => c.id === selectedId)) {
         selectedId = filtered[0].id;
         renderDetail();
       }
@@ -538,127 +450,112 @@
       const c = controls.find(x => x.id === selectedId);
       const pane = document.getElementById("detailPane");
       if (!c) return;
-
       const type = computeType(c, ctx);
-      const fit = inBaseline(c, ctx.ciaBaseline);
-      const split = computeSplit(c, ctx);
-
-      const overlayNotes = ctx.overlays
-        .filter(o => c.overlays[o])
-        .map(o => `<li><strong>${o}:</strong> ${c.overlays[o]}</li>`)
-        .join("");
-
-      const reqs = c.requirements.map(r => `<li>${r}</li>`).join("");
+      const tags = (c.tags || []).map(t => `<span class="badge ${t === "AI" ? "b-ai" : "b-priv"}">${t}</span>`).join("");
 
       pane.innerHTML = `
         <div class="detail-header">
           <h2 class="detail-title">${c.id}: ${c.name}</h2>
-          <div class="detail-sub">NIST SP 800-53 Rev 5 • ${c.family}</div>
-          <div class="pill-row">
-            <span class="badge ${badgeForType(type)}">${type}</span>
-            <span class="badge ${fit ? "b-base" : "b-oob"}">${fit ? `In ${ctx.ciaBaseline} Baseline (Min: ${c.minBaseline})` : `Not in ${ctx.ciaBaseline} Baseline (Min: ${c.minBaseline})`}</span>
-            <span class="badge b-base">${ctx.serviceModel}</span>
-          </div>
+          <div class="detail-sub">NIST SP 800-53 Rev. 5 • Family ${c.family} • Min Baseline: ${c.minBaseline || "Low"}</div>
+          <div class="pill-row"><span class="badge ${badgeForType(type)}">${type}</span>${tags}</div>
         </div>
-
         <div class="grid-2">
-          <div class="card highlight">
-            <h3>DevSecOps Translation</h3>
-            <p>${c.devsecops}</p>
-          </div>
-          <div class="card sca">
-            <h3>Pushing Back on Legacy Assessor Framing</h3>
-            <p>${c.scaPushback}</p>
-          </div>
+          <div class="card highlight"><h3>DevSecOps Translation</h3><p>${c.devsecops}</p></div>
+          <div class="card sca"><h3>Assessor Pushback</h3><p>${c.scaPushback}</p></div>
         </div>
-
-        <div class="card" style="margin-bottom:16px;">
-          <h3>Shared Responsibility Split (${infraLabel(ctx)})</h3>
+        <div class="card" style="margin-bottom:14px;">
+          <h3>Shared Responsibility (${infraLabel(ctx)} • ${ctx.serviceModel})</h3>
           <div class="resp-grid">
-            <div class="resp-box">
-              <div class="role" style="color:#c4b5fd;">${split.infra}</div>
-              <div class="desc">${split.infraText}</div>
-            </div>
-            <div class="resp-box">
-              <div class="role" style="color:#fbcfe8;">ATO / Governance</div>
-              <div class="desc">${split.atoText}</div>
-            </div>
-            <div class="resp-box">
-              <div class="role" style="color:#6ee7b7;">CERP Pipeline (CtF)</div>
-              <div class="desc">${split.cerpText}</div>
-            </div>
-            <div class="resp-box">
-              <div class="role" style="color:#fcd34d;">Tenant (Helm / App)</div>
-              <div class="desc">${split.tenantText}</div>
-            </div>
+            <div class="resp-box"><div class="role" style="color:#c4b5fd;">Infra / Host</div><div class="desc">${ctx.serviceModel === "SaaS" ? "Provider-managed SaaS stack." : `${infraLabel(ctx)} owns underlying enclave/host controls per ${ctx.serviceModel}.`}</div></div>
+            <div class="resp-box"><div class="role" style="color:#fbcfe8;">ATO / Governance</div><div class="desc">${ctx.overlays.includes("IL5") ? "IL5 umbrella ATO & risk ceiling." : "System AO governance & waivers."}</div></div>
+            <div class="resp-box"><div class="role" style="color:#6ee7b7;">CERP (CtF)</div><div class="desc">Isolated pipeline gates, scans, policy checks, and staging validation.</div></div>
+            <div class="resp-box"><div class="role" style="color:#fcd34d;">Tenant (Helm)</div><div class="desc">Declares app config, digests, and remediates workload findings.</div></div>
           </div>
         </div>
-
         <div class="grid-2" style="margin-bottom:0;">
           <div class="card">
-            <h3>Pipeline &amp; Overlay Requirements</h3>
+            <h3>OSS vs. Licensed Tooling</h3>
             <ul class="clean">
-              ${reqs}
-              ${overlayNotes}
+              <li><strong>OSS:</strong> ${c.ossTools || "See DoD CIO Guidebook"}</li>
+              <li><strong>Licensed:</strong> ${c.licensedTools || "See DoD CIO Guidebook"}</li>
+              ${ctx.overlays.includes("AI") && c.aiNote ? `<li><strong>AI Overlay:</strong> ${c.aiNote}</li>` : ""}
+              ${ctx.overlays.includes("Privacy") && c.privacyNote ? `<li><strong>Privacy / PII:</strong> ${c.privacyNote}</li>` : ""}
             </ul>
           </div>
           <div class="card">
-            <h3>Legacy RMF Text &amp; Evidence</h3>
-            <p style="color:var(--muted);font-style:italic;margin-bottom:10px;">"${c.legacyRmf}"</p>
-            <p><strong style="color:var(--cerp);">Evidence:</strong> ${c.evidence}</p>
+            <h3>CtF / CRM Evidence</h3>
+            <p>${c.evidence}</p>
           </div>
-        </div>
-      `;
+        </div>`;
     }
 
     function renderTable() {
       const ctx = getContext();
       const q = document.getElementById("tblSearch").value.toLowerCase();
-      const f = document.getElementById("tblFilter").value;
+      const tag = document.getElementById("tblTag").value;
       const body = document.getElementById("crmBody");
       body.innerHTML = "";
 
-      controls.forEach(c => {
+      controls.filter(c => (tag === "ALL" || (c.tags || []).includes(tag)) && `${c.id} ${c.name} ${c.devsecops}`.toLowerCase().includes(q)).forEach(c => {
         const type = computeType(c, ctx);
-        const fit = inBaseline(c, ctx.ciaBaseline);
-        const split = computeSplit(c, ctx);
-        if (f !== "ALL" && type !== f) return;
-        const hay = `${c.id} ${c.name} ${type} ${c.devsecops} ${c.evidence}`.toLowerCase();
-        if (!hay.includes(q)) return;
-
+        const fit = baselineRank[ctx.ciaBaseline] >= baselineRank[c.minBaseline || "Low"];
+        const tags = (c.tags || []).map(t => `<span class="badge ${t === "AI" ? "b-ai" : "b-priv"}">${t}</span>`).join(" ");
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${c.id}</strong><br><span style="color:var(--muted);font-size:0.78rem;">${c.name}</span></td>
-          <td><span class="badge ${fit ? "b-base" : "b-oob"}">${fit ? `In ${ctx.ciaBaseline}` : `Min ${c.minBaseline}`}</span></td>
-          <td><span class="badge ${badgeForType(type)}">${type}</span></td>
-          <td><strong>${split.infra}:</strong> ${split.infraText}</td>
-          <td><strong>CERP:</strong> ${split.cerpText}<br><strong>Tenant:</strong> ${split.tenantText}</td>
-          <td>${c.evidence}</td>
-        `;
+        tr.innerHTML = `<td><strong>${c.id}</strong><br><span style="color:var(--muted);font-size:0.78rem;">${c.name}</span></td><td>${tags || "—"}</td><td>${fit ? `In ${ctx.ciaBaseline}` : `Min ${c.minBaseline || "Low"}`}</td><td><span class="badge ${badgeForType(type)}">${type}</span></td><td><strong>OSS:</strong> ${c.ossTools || "—"}<br><strong>Lic:</strong> ${c.licensedTools || "—"}</td><td>${c.evidence}</td>`;
         body.appendChild(tr);
       });
     }
 
+    function loadCatalogFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const json = JSON.parse(reader.result);
+          const groups = json?.catalog?.groups || [];
+          const imported = [];
+          groups.forEach(g => {
+            const fam = (g.id || "").toUpperCase();
+            (g.controls || []).forEach(ctrl => {
+              const id = (ctrl.id || "").toUpperCase();
+              const name = ctrl.title || id;
+              const existing = baseControls.find(b => b.id.toLowerCase() === id.toLowerCase());
+              imported.push(existing || {
+                id, family: fam, name, minBaseline: "Moderate",
+                tags: fam === "PT" ? ["Privacy"] : [],
+                baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
+                devsecops: "Imported from OSCAL catalog; map to CERP policy-as-code and Helm checks.",
+                scaPushback: "Verify whether this control is inherited from cloud/enclave or enforced in CERP.",
+                ossTools: "OSCAL / OPA / Trivy (as applicable)",
+                licensedTools: "Enterprise GRC / CNAPP (as applicable)",
+                evidence: "OSCAL assessment result or CERP pipeline artifact."
+              });
+            });
+          });
+          if (imported.length) {
+            controls = imported;
+            selectedId = controls[0].id;
+            onContextChange();
+            alert(`Loaded ${controls.length} controls from OSCAL JSON.`);
+          }
+        } catch {
+          alert("Could not parse JSON file. Expected a NIST OSCAL catalog JSON.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
     function exportCSV() {
       const ctx = getContext();
-      const headers = ["Control ID", "Name", "Env", "CSP", "Service Model", "CIA Baseline", "Overlays", "Baseline Fit", "Computed Type", "Infra Owner", "CERP", "Tenant", "Evidence"];
-      const rows = controls.map(c => {
-        const type = computeType(c, ctx);
-        const fit = inBaseline(c, ctx.ciaBaseline) ? `In ${ctx.ciaBaseline}` : `Min ${c.minBaseline}`;
-        const split = computeSplit(c, ctx);
-        return [
-          c.id, c.name, ctx.env, ctx.env === "On-Prem" ? "N/A" : ctx.csp, ctx.serviceModel,
-          ctx.ciaBaseline, ctx.overlays.join("|"), fit, type, split.infraText, split.cerpText, split.tenantText, c.evidence
-        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
-      });
-
+      const headers = ["ID", "Family", "Name", "Tags", "Type", "OSS Tools", "Licensed Tools", "Evidence"];
+      const rows = controls.map(c => [c.id, c.family, c.name, (c.tags || []).join("|"), computeType(c, ctx), c.ossTools || "", c.licensedTools || "", c.evidence]
+        .map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
       const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
+      a.href = URL.createObjectURL(blob);
       a.download = `CRM_${ctx.env}_${ctx.serviceModel}_${ctx.ciaBaseline}.csv`;
       a.click();
-      URL.revokeObjectURL(url);
     }
 
     onContextChange();
