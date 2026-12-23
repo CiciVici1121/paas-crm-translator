@@ -37,7 +37,7 @@
     .btn { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.82rem; }
     .btn-primary { background: var(--accent); color: #0f172a; border: none; }
 
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; margin-bottom: 3px; }
     .b-inh { background: rgba(34,197,94,.18); color: #86efac; border: 1px solid var(--ok); }
     .b-hyb { background: rgba(56,189,248,.18); color: #7dd3fc; border: 1px solid var(--accent); }
     .b-ten { background: rgba(245,158,11,.18); color: #fcd34d; border: 1px solid var(--warn); }
@@ -88,6 +88,8 @@
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
     .tool-links a { display: inline-block; margin-right: 10px; margin-bottom: 4px; font-weight: 600; font-size: 0.84rem; }
+    .ref-list { margin: 6px 0 0 0; padding-left: 16px; font-size: 0.8rem; }
+    .ref-list li { margin-bottom: 3px; }
 
     .hidden { display: none !important; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
@@ -104,7 +106,7 @@
     <header>
       <div>
         <h1>DevSecOps 800-53 Rev 5 Explorer, CRM &amp; STIG Mapper</h1>
-        <p class="subtitle">Multi-tenant shared responsibility, AppSec &amp; supply chain mapping, STIGs, and vendor tool docs</p>
+        <p class="subtitle">Multi-tenant shared responsibility, AppSec &amp; supply chain mapping, STIGs/SRGs, and vendor tool docs</p>
       </div>
       <div class="tabs">
         <button class="tab-btn active" id="tabExplorer" onclick="switchTab('explorer')">Control Explorer</button>
@@ -117,11 +119,17 @@
       <div class="context-row">
         <div class="field">
           <label for="envSelect">Environment</label>
-          <select id="envSelect" onchange="onContextChange()">
+          <select id="envSelect" onchange="onEnvChange()">
             <option value="" selected>Select environment...</option>
             <option value="Cloud">Cloud</option>
             <option value="Hybrid">Hybrid</option>
             <option value="On-Prem">On-Premises</option>
+          </select>
+        </div>
+        <div class="field hidden" id="classField">
+          <label for="classSelect" id="classLabel">Classification / Impact Level</label>
+          <select id="classSelect" onchange="onContextChange()">
+            <option value="" selected>Select classification...</option>
           </select>
         </div>
         <div class="field hidden" id="cspField">
@@ -183,7 +191,6 @@
 
       <div class="overlay-row">
         <span class="overlay-label">Overlays:</span>
-        <label class="chip"><input type="checkbox" value="IL5" onchange="onContextChange()"> DoD IL5</label>
         <label class="chip"><input type="checkbox" value="cATO" onchange="onContextChange()"> DevSecOps / cATO</label>
         <label class="chip"><input type="checkbox" value="AI" onchange="onContextChange()"> AI / LLM Overlay</label>
         <label class="chip"><input type="checkbox" value="Privacy" onchange="onContextChange()"> Privacy / PII</label>
@@ -205,7 +212,7 @@
 
     <section id="viewExplorer" class="explorer">
       <aside class="sidebar">
-        <input type="text" id="expSearch" placeholder="Search ID, STIG, tool, privacy..." oninput="renderList()" />
+        <input type="text" id="expSearch" placeholder="Search ID, STIG, resource, tool..." oninput="renderList()" />
         <select id="familyFilter" onchange="renderList()">
           <option value="ALL">All 20 NIST Families</option>
           <option value="AC">AC - Access Control</option>
@@ -257,10 +264,10 @@
           <thead>
             <tr>
               <th>Control</th>
-              <th>Applicable STIGs / SRGs</th>
+              <th>Applicable STIGs / SRGs &amp; Resources</th>
               <th>Computed Type</th>
               <th>OSS vs. Licensed Tools</th>
-              <th>CERP / Staging Evidence</th>
+              <th>Evidence</th>
             </tr>
           </thead>
           <tbody id="crmBody"></tbody>
@@ -273,6 +280,21 @@
 
   <script>
     const baselineRank = { Low: 1, Moderate: 2, High: 3 };
+
+    const cloudClassifications = [
+      { value: "IL2", label: "IL2 — Public / Low Impact Cloud" },
+      { value: "IL4", label: "IL4 — CUI / Controlled Unclassified Cloud" },
+      { value: "IL5", label: "IL5 — Missions Critical / Higher-Sensitivity CUI" },
+      { value: "IL6", label: "IL6 — Classified Cloud" }
+    ];
+
+    const onPremClassifications = [
+      { value: "Unclass", label: "Unclassified" },
+      { value: "CUI", label: "CUI (Controlled Unclassified)" },
+      { value: "Secret", label: "Secret" },
+      { value: "TopSecret", label: "Top Secret" },
+      { value: "SAP_SCI", label: "SAP / SCI" }
+    ];
 
     const toolDocs = {
       "Kyverno": "https://kyverno.io/docs/",
@@ -309,175 +331,248 @@
       "DISA STIG Viewer": "https://public.cyber.mil/stigs/srg-stig-tools/"
     };
 
+    const defaultRefs = {
+      dod: [
+        { title: "DoD Enterprise DevSecOps Reference Design (PDF)", url: "https://dodcio.defense.gov/Portals/0/Documents/Library/DevSecOpsReferenceDesign.pdf", scope: "Pipeline", scopes: ["Pipeline", "CRM / Inheritance"] },
+        { title: "DoD Enterprise DevSecOps Reference Design v1.0 (PDF)", url: "https://dodcio.defense.gov/Portals/0/Documents/DoD%20Enterprise%20DevSecOps%20Reference%20Design%20v1.0_Public%20Release.pdf", scope: "Pipeline", scopes: ["Pipeline", "CRM / Inheritance"] },
+        { title: "DISA Cyber Exchange — STIGs & SRGs", url: "https://public.cyber.mil/stigs/", scope: "Hardening", scopes: ["Hardening"] },
+        { title: "NSA CSI — Cloud Shared Responsibility Model (PDF)", url: "https://media.defense.gov/2024/Mar/07/2003407863/-1/-1/0/CSI-CloudTop10-Shared-Responsibility-Model.PDF", scope: "CRM / Inheritance", scopes: ["CRM / Inheritance"] },
+        { title: "CISA 2026 Minimum Elements for a Software Bill of Materials (SBOM)", url: "https://www.cisa.gov/resources-tools/resources/2026-minimum-elements-software-bill-materials-sbom", scope: "Supply Chain", scopes: ["Supply Chain"] },
+        { title: "CISA Software Bill of Materials for AI — Minimum Elements", url: "https://www.cisa.gov/resources-tools/resources/software-bill-materials-si-minimum-elements", scope: "AI Overlay", scopes: ["AI Overlay", "Supply Chain"] }
+      ],
+      nist: [
+        { title: "NIST SP 800-53 Rev. 5 (incl. Release 5.2.0)", url: "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final", scope: "Privacy", scopes: ["Privacy", "CRM / Inheritance"] },
+        { title: "NIST OSCAL Content (GitHub)", url: "https://github.com/usnistgov/oscal-content", scope: "Pipeline", scopes: ["Pipeline"] },
+        { title: "NIST SP 800-218A: SSDF Community Profile for Generative AI", url: "https://csrc.nist.gov/pubs/sp/800/218/a/final", scope: "Supply Chain", scopes: ["Supply Chain", "AI Overlay"] },
+        { title: "OWASP Application Security Verification Standard (ASVS v5.0.0)", url: "https://asvs.owasp.org/", scope: "AppSec", scopes: ["AppSec", "Hardening"] },
+        { title: "OWASP Top 10 for Agentic Applications (2026)", url: "https://genai.owasp.org/top-10-for-agentic-applications-2026/", scope: "AI Overlay", scopes: ["AI Overlay", "AppSec"] }
+      ]
+    };
+
     const baseControls = [
       {
         id: "AC-6", family: "AC", name: "Least Privilege", minBaseline: "Moderate",
         tags: ["AI", "AppSec"], baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Tenant", SaaS: "Inherited" },
         stigs: ["Kubernetes STIG", "Container Platform SRG", "ASD STIG"],
+        refScopes: ["Hardening", "AppSec", "AI Overlay"],
         devsecops: "Non-root containers, read-only rootfs, and scoped RBAC/agent tool permissions enforced at admission.",
         scaPushback: "Focus on pod securityContext, IAM roles, and AI tool/API scopes—not legacy host SSH checklists.",
         ossTools: ["Kyverno", "OPA Gatekeeper", "Pod Security Admission"],
         licensedTools: ["Prisma Cloud", "Wiz"],
-        evidence: "Admission policy logs + Helm RBAC/securityContext manifests."
+        evidence: "Admission controller policy-export (YAML/JSON showing non-root and RBAC denials), Helm values diff for Role/RoleBinding, and a passing staging test transcript confirming unauthorized calls are blocked."
       },
       {
         id: "AU-2", family: "AU", name: "Event Logging", minBaseline: "Low",
         tags: ["AI", "Privacy"], baseType: { IaaS: "Hybrid", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
         stigs: ["Container Platform SRG", "Kubernetes STIG", "ASD STIG"],
+        refScopes: ["Pipeline", "Privacy", "CRM / Inheritance"],
         devsecops: "Structured stdout/stderr logging shipped by the platform; strip secrets and PII before ingestion.",
         scaPushback: "Avoid duplicate sidecar SIEM agents when cluster logging already ingests container streams.",
         ossTools: ["Fluent Bit", "OpenTelemetry"],
         licensedTools: ["Splunk", "Datadog"],
-        evidence: "Tenant Staging log-ingestion check + redaction test output."
+        evidence: "Sample structured log records (auth, access-denied, admin actions) captured in central log storage, redaction-rule config, and a negative test proving tokens/PII do not appear."
       },
       {
         id: "CA-6", family: "CA", name: "Authorization", minBaseline: "Low",
         tags: [], baseType: { IaaS: "Inherited", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
         stigs: ["DISA STIG Viewer", "Container Platform SRG"],
-        devsecops: "Umbrella ATO covers the enclave; CERP + Staging issues a scoped Certificate to Field (CtF) per app.",
+        refScopes: ["CRM / Inheritance", "Pipeline"],
+        devsecops: "Umbrella ATO covers the enclave; vetting issues a scoped Certificate to Field (CtF) per app.",
         scaPushback: "Separate platform ATO authority from per-release CtF gating.",
         ossTools: ["OSCAL CLI", "Compliance Trestle", "MITRE SAF"],
         licensedTools: ["DISA STIG Viewer"],
-        evidence: "ATO inheritance reference + signed CtF tied to Helm digest."
+        evidence: "Signed ATO inheritance memo or CRM inheritance table referencing the host boundary, paired with the release-bound CtF/approval record and scope/re-vetting triggers."
       },
       {
         id: "CM-2", family: "CM", name: "Baseline Configuration", minBaseline: "Low",
         tags: ["AI", "SupplyChain"], baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
         stigs: ["Container Platform SRG", "OS STIG (base image)"],
+        refScopes: ["Supply Chain", "Pipeline"],
         devsecops: "Versioned Helm chart + SHA256 image digest + SBOM IS the baseline; zero manual drift.",
         scaPushback: "Replace static inventory spreadsheets with Git commits and immutable digests.",
         ossTools: ["Syft", "Argo CD", "Helm"],
         licensedTools: ["Anchore Enterprise", "JFrog Xray"],
-        evidence: "Git tag/SHA + CERP promotion log + SBOM."
+        evidence: "Immutable Git tag/commit SHA, pinned SHA256 image digests, CycloneDX/SPDX SBOM attached to the release, and drift-check output showing no unapproved live edits."
       },
       {
         id: "PT-2", family: "PT", name: "Authority to Process Personally Identifiable Information", minBaseline: "Low",
         tags: ["Privacy"], baseType: { IaaS: "Tenant", CaaS: "Tenant", PaaS: "Tenant", SaaS: "Hybrid" },
         stigs: ["ASD STIG (data privacy checks)"],
+        refScopes: ["Privacy", "CRM / Inheritance"],
         devsecops: "Verify legal/mission authority and tenant data-classification tags before enabling PII workflows.",
-        scaPushback: "Treat privacy authority as a pre-promotion intake gate in CERP, not an afterthought.",
+        scaPushback: "Treat privacy authority as a pre-promotion intake gate, not an afterthought.",
         ossTools: ["OPA Gatekeeper"],
         licensedTools: ["DISA STIG Viewer"],
-        evidence: "Approved PII intake tag + privacy authority reference."
+        evidence: "Documented data-classification intake record, PIA/DPIA or mission-authority reference, and data-flow diagram showing where PII is stored, masked, or excluded from prompts."
       },
       {
         id: "RA-5", family: "RA", name: "Vulnerability Monitoring and Scanning", minBaseline: "Low",
         tags: ["AI", "SupplyChain"], baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
         stigs: ["Container Platform SRG", "OS STIG (base image)", "Kubernetes STIG"],
-        devsecops: "Automated CVE, SBOM, and secret scanning in the isolated CERP container on every submission.",
+        refScopes: ["Supply Chain", "Hardening", "AI Overlay"],
+        devsecops: "Automated CVE, SBOM, and secret scanning on every submission.",
         scaPushback: "Container/SBOM scanning fits ephemeral workloads better than legacy host-agent assumptions.",
         ossTools: ["Trivy", "Grype", "Gitleaks"],
         licensedTools: ["Anchore Enterprise", "Snyk"],
-        evidence: "CERP scan report + POA&M/risk-acceptance disposition."
+        evidence: "Timestamped scanner output (CVE/SBOM + secret scan) tied to the exact image digest, VEX/false-positive justifications, and approved POA&M or waiver tickets for open items."
       },
       {
         id: "SA-11", family: "SA", name: "Developer Testing and Evaluation", minBaseline: "Moderate",
         tags: ["AI", "AppSec"], baseType: { IaaS: "Tenant", CaaS: "Tenant", PaaS: "Tenant", SaaS: "Hybrid" },
         stigs: ["ASD STIG", "Container Platform SRG"],
-        devsecops: "Shift-left SAST/DAST/dependency tests; CERP verifies artifact integrity and staging health.",
+        refScopes: ["AppSec", "Pipeline"],
+        devsecops: "Shift-left SAST/DAST/dependency tests; verify artifact integrity and staging health.",
         scaPushback: "Accept automated CI attestations bound to the release artifact.",
         ossTools: ["Semgrep", "OWASP ZAP", "Sigstore Cosign"],
         licensedTools: ["Checkmarx", "SonarQube", "Snyk"],
-        evidence: "Signed test attestation + Tenant Staging smoke test."
+        evidence: "CI test/SAST/DAST summary reports with build ID, defect triage disposition for high/critical issues, and staging health/smoke-test logs."
       },
       {
         id: "SA-24", family: "SA", name: "Design for Cyber Resiliency", minBaseline: "High",
         tags: ["AppSec", "SupplyChain", "AI"], baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Tenant", SaaS: "Inherited" },
         stigs: ["ASD STIG", "Container Platform SRG"],
+        refScopes: ["AppSec", "Supply Chain", "AI Overlay"],
         devsecops: "Isolate blast radius, fail closed on auth/policy errors, and keep tenant services resilient to dependency compromise.",
         scaPushback: "Frame resiliency around circuit breakers, timeouts, least-privilege blast radius, and safe fallbacks.",
         ossTools: ["Istio", "Kyverno", "OpenTelemetry"],
         licensedTools: ["Datadog", "Prisma Cloud"],
-        evidence: "Architecture/resiliency notes + fail-closed test results in Tenant Staging."
+        evidence: "Architecture/fail-closed design note, timeout/retry/circuit-breaker configs, and staging fault-injection or dependency-outage test results."
       },
       {
         id: "SC-7", family: "SC", name: "Boundary Protection", minBaseline: "Low",
         tags: ["AI", "Privacy"], baseType: { IaaS: "Hybrid", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
         stigs: ["Kubernetes STIG", "Container Platform SRG"],
+        refScopes: ["CRM / Inheritance", "Hardening", "AI Overlay"],
         devsecops: "Cloud/enclave boundary is inherited; tenants declare explicit NetworkPolicies and egress rules.",
         scaPushback: "Don't re-accredit the enclave perimeter per microservice.",
         ossTools: ["Cilium", "Istio"],
         licensedTools: ["Prisma Cloud"],
-        evidence: "Boundary inheritance + Helm NetworkPolicy manifest."
+        evidence: "Platform boundary attestation for shared ingress/egress, declarative NetworkPolicy/egress allowlists, and verification that blocked destinations cannot be reached."
       },
       {
         id: "SC-8", family: "SC", name: "Transmission Confidentiality and Integrity", minBaseline: "Moderate",
         tags: ["AppSec", "SupplyChain"], baseType: { IaaS: "Hybrid", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
         stigs: ["Kubernetes STIG", "Container Platform SRG"],
-        devsecops: "TLS in transit for external and service-to-service traffic; no plaintext downgrade paths in Helm ingress or sidecars.",
+        refScopes: ["AppSec", "Hardening"],
+        devsecops: "TLS in transit for external and service-to-service traffic; no plaintext downgrade paths in ingress or sidecars.",
         scaPushback: "Confirm cluster/mesh TLS inheritance first, then check app-level cert validation and TLS config.",
         ossTools: ["Istio", "Cilium"],
         licensedTools: ["Prisma Cloud"],
-        evidence: "TLS posture check + Helm ingress/mesh configuration."
+        evidence: "TLS cipher/protocol scan output (TLS 1.2+), certificate chain/expiration verification, and ingress/mesh config showing plaintext HTTP rejection or redirect."
       },
       {
         id: "SC-28", family: "SC", name: "Protection of Information at Rest", minBaseline: "Moderate",
         tags: ["Privacy"], baseType: { IaaS: "Hybrid", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
         stigs: ["Container Platform SRG", "OS STIG (base image)"],
-        devsecops: "Inherited storage/KMS encryption; CERP blocks hardcoded secrets in charts and images.",
+        refScopes: ["Privacy", "CRM / Inheritance"],
+        devsecops: "Inherited storage/KMS encryption; block hardcoded secrets in charts and images.",
         scaPushback: "Focus tenant checks on secret scanning and key injection.",
         ossTools: ["External Secrets", "Gitleaks"],
         licensedTools: ["HashiCorp Vault"],
-        evidence: "Crypto inheritance statement + secret-scan pass."
+        evidence: "Storage/volume encryption attestation (FIPS-validated where required), KMS key-rotation policy reference, and secret-scanner output showing zero embedded credentials."
       },
       {
         id: "SI-10", family: "SI", name: "Information Input Validation", minBaseline: "Moderate",
         tags: ["AppSec", "AI"], baseType: { IaaS: "Tenant", CaaS: "Tenant", PaaS: "Tenant", SaaS: "Inherited" },
         stigs: ["ASD STIG"],
+        refScopes: ["AppSec", "AI Overlay"],
         devsecops: "Strict schema, type, and boundary validation on APIs, uploads, and prompts/tool arguments before execution.",
         scaPushback: "Map directly to OWASP ASVS input validation and API schema gates rather than manual line-by-line code audits.",
         ossTools: ["Semgrep", "OWASP ZAP"],
         licensedTools: ["Checkmarx", "Snyk"],
-        evidence: "API/schema validation tests + DAST/SAST pass summary."
+        evidence: "API schema/validation specs, SAST injection-rule results, and DAST/fuzzing reports showing malformed inputs and prompt-injection payloads are rejected."
       },
       {
         id: "SR-3", family: "SR", name: "Supply Chain Controls and Processes", minBaseline: "Moderate",
         tags: ["AI", "Privacy", "SupplyChain"], baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
         stigs: ["Container Platform SRG", "ASD STIG"],
+        refScopes: ["Supply Chain", "Pipeline"],
         devsecops: "Provenance verification, signed artifacts, and vetted third-party/open-source components.",
         scaPushback: "Use SLSA/SBOM attestations instead of ad-hoc vendor questionnaires.",
         ossTools: ["Sigstore Cosign", "SLSA", "Syft"],
         licensedTools: ["Anchore Enterprise", "JFrog Xray"],
-        evidence: "Signature verification log + SBOM/provenance record."
+        evidence: "Signed artifact verification logs, third-party/OSS approval records, and documented exception handling for unverified or legacy dependencies."
       },
       {
         id: "SR-4", family: "SR", name: "Provenance", minBaseline: "Moderate",
         tags: ["SupplyChain", "AI"], baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
         stigs: ["Container Platform SRG", "ASD STIG"],
+        refScopes: ["Supply Chain", "AI Overlay"],
         devsecops: "Track where every Helm chart, image, and model artifact was built—and verify signed provenance before admission.",
         scaPushback: "Use SLSA build attestations and signed SBOMs instead of static vendor questionnaires.",
         ossTools: ["Sigstore Cosign", "SLSA", "Syft"],
         licensedTools: ["Anchore Enterprise", "JFrog Xray"],
-        evidence: "Verified provenance attestation + SBOM matching the promoted SHA256 digest."
+        evidence: "Cryptographic provenance attestation (e.g., SLSA predicate) matching the deployed digest, builder identity record, and verification output from admission."
       }
     ];
-
-    const defaultRefs = {
-      dod: [
-        { title: "DoD Enterprise DevSecOps Reference Design (PDF)", url: "https://dodcio.defense.gov/Portals/0/Documents/Library/DevSecOpsReferenceDesign.pdf", scope: "Pipeline" },
-        { title: "DoD Enterprise DevSecOps Reference Design v1.0 (PDF)", url: "https://dodcio.defense.gov/Portals/0/Documents/DoD%20Enterprise%20DevSecOps%20Reference%20Design%20v1.0_Public%20Release.pdf", scope: "Pipeline" },
-        { title: "DISA Cyber Exchange — STIGs & SRGs", url: "https://public.cyber.mil/stigs/", scope: "Hardening" },
-        { title: "NSA CSI — Cloud Shared Responsibility Model (PDF)", url: "https://media.defense.gov/2024/Mar/07/2003407863/-1/-1/0/CSI-CloudTop10-Shared-Responsibility-Model.PDF", scope: "CRM / Inheritance" },
-        { title: "CISA 2026 Minimum Elements for a Software Bill of Materials (SBOM)", url: "https://www.cisa.gov/resources-tools/resources/2026-minimum-elements-software-bill-materials-sbom", scope: "Supply Chain" },
-        { title: "CISA Software Bill of Materials for AI — Minimum Elements", url: "https://www.cisa.gov/resources-tools/resources/software-bill-materials-si-minimum-elements", scope: "AI Overlay" }
-      ],
-      nist: [
-        { title: "NIST SP 800-53 Rev. 5 (incl. Release 5.2.0)", url: "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final", scope: "Privacy" },
-        { title: "NIST OSCAL Content (GitHub)", url: "https://github.com/usnistgov/oscal-content", scope: "Pipeline" },
-        { title: "NIST SP 800-218A: SSDF Community Profile for Generative AI", url: "https://csrc.nist.gov/pubs/sp/800/218/a/final", scope: "Supply Chain" },
-        { title: "OWASP Application Security Verification Standard (ASVS v5.0.0)", url: "https://asvs.owasp.org/", scope: "AppSec" },
-        { title: "OWASP Top 10 for Agentic Applications (2026)", url: "https://genai.owasp.org/top-10-for-agentic-applications-2026/", scope: "AI Overlay" }
-      ]
-    };
 
     let controls = [...baseControls];
     let selectedId = controls[0].id;
     let referencesData = defaultRefs;
     let activeRefScope = "ALL";
 
+    function getAllRefs() {
+      return [...(referencesData.dod || []), ...(referencesData.nist || [])];
+    }
+
+    function getApplicableResources(ctrl, ctx) {
+      const scopes = new Set(ctrl.refScopes || ["Pipeline", "Hardening"]);
+      if (ctx.overlays.includes("AI")) scopes.add("AI Overlay");
+      if (ctx.overlays.includes("Privacy")) scopes.add("Privacy");
+      if (ctx.classification === "IL5" || ctx.classification === "IL6" || ctx.classification === "Secret" || ctx.classification === "TopSecret" || ctx.classification === "SAP_SCI") {
+        scopes.add("CRM / Inheritance");
+      }
+      return getAllRefs().filter(r => {
+        const rScopes = r.scopes || [r.scope];
+        return rScopes.some(s => scopes.has(s));
+      });
+    }
+
+    function populateClassificationDropdown(env) {
+      const field = document.getElementById("classField");
+      const select = document.getElementById("classSelect");
+      const label = document.getElementById("classLabel");
+      const prev = select.value;
+
+      select.innerHTML = `<option value="">Select classification...</option>`;
+      if (!env) {
+        field.classList.add("hidden");
+        return;
+      }
+      field.classList.remove("hidden");
+
+      if (env === "Cloud") {
+        label.textContent = "Cloud Impact Level";
+        cloudClassifications.forEach(o => select.add(new Option(o.label, o.value)));
+      } else if (env === "On-Prem") {
+        label.textContent = "On-Prem Classification";
+        onPremClassifications.forEach(o => select.add(new Option(o.label, o.value)));
+      } else {
+        label.textContent = "Hybrid Classification / Impact";
+        const gCloud = document.createElement("optgroup");
+        gCloud.label = "Cloud Impact Levels";
+        cloudClassifications.forEach(o => gCloud.append(new Option(o.label, o.value)));
+        const gPrem = document.createElement("optgroup");
+        gPrem.label = "On-Prem Classifications";
+        onPremClassifications.forEach(o => gPrem.append(new Option(o.label, o.value)));
+        select.append(gCloud, gPrem);
+      }
+
+      if (Array.from(select.options).some(opt => opt.value === prev)) {
+        select.value = prev;
+      }
+    }
+
+    function onEnvChange() {
+      const env = document.getElementById("envSelect").value;
+      populateClassificationDropdown(env);
+      onContextChange();
+    }
+
     function getContext() {
       return {
         env: document.getElementById("envSelect").value,
+        classification: document.getElementById("classSelect").value,
         csp: document.getElementById("cspSelect").value,
         serviceModel: document.getElementById("serviceModelSelect").value,
         tenantSupport: document.getElementById("tenantSupportSelect").value,
@@ -492,318 +587,4 @@
       return t === "Inherited" ? "b-inh" : t === "Hybrid" ? "b-hyb" : "b-ten";
     }
 
-    function badgeForTag(tag) {
-      if (tag === "AI") return "b-ai";
-      if (tag === "Privacy") return "b-priv";
-      if (tag === "AppSec") return "b-appsec";
-      return "b-sc";
-    }
-
-    function renderToolLinks(list) {
-      if (!list || !list.length) return "—";
-      return list.map(name => {
-        const url = toolDocs[name];
-        return url ? `<a href="${url}" target="_blank" rel="noopener">${name} ↗</a>` : `<span>${name}</span>`;
-      }).join(" ");
-    }
-
-    function infraLabel(ctx) {
-      if (!ctx.env) return "Env Unset";
-      if (ctx.env === "On-Prem") return "On-Prem Infra";
-      if (ctx.env === "Hybrid") return `${ctx.csp || "CSP TBD"} + On-Prem`;
-      return `${ctx.csp || "CSP TBD"} Cloud`;
-    }
-
-    function computeType(ctrl, ctx) {
-      const sm = ctx.serviceModel || "CaaS";
-      const t = (ctrl.baseType && ctrl.baseType[sm]) || "Hybrid";
-      if (ctx.env === "On-Prem" && t === "Inherited") return "Hybrid";
-      return t;
-    }
-
-    function vettingGuidance(ctx) {
-      if (!ctx.buildMode || !ctx.sourceAvail) {
-        return "Select a Build & Vetting Mode and Source Code Availability above to see tailored gate requirements.";
-      }
-      if (ctx.buildMode === "InModel") {
-        return ctx.sourceAvail === "SourceYes"
-          ? "In-Model CI/CD + Source Available: Run SAST, secret scanning, SCA/SBOM generation, build signing, and DAST directly in the platform pipeline."
-          : "In-Model CI/CD + No Source: Skip SAST; require vendor provenance, SBOM verification, binary/container CVE scanning, DAST in staging, and admission signing.";
-      }
-      return ctx.sourceAvail === "SourceYes"
-        ? "Built Locally & Vetted + Source Available: Require signed build attestations plus CERP re-verification (SAST/SCA/SBOM + container scan + Tenant Staging DAST)."
-        : "Built Locally & Vetted + No Source: Enforce isolated CERP container scanning, DAST/fuzzing in Tenant Staging, runtime policy checks, and vendor attestation.";
-    }
-
-    function switchTab(tab) {
-      document.getElementById("viewExplorer").classList.toggle("hidden", tab !== "explorer");
-      document.getElementById("viewMatrix").classList.toggle("hidden", tab !== "matrix");
-      document.getElementById("viewRefs").classList.toggle("hidden", tab !== "refs");
-      document.getElementById("tabExplorer").classList.toggle("active", tab === "explorer");
-      document.getElementById("tabMatrix").classList.toggle("active", tab === "matrix");
-      document.getElementById("tabRefs").classList.toggle("active", tab === "refs");
-    }
-
-    function onContextChange() {
-      const ctx = getContext();
-      const showCsp = ctx.env === "Cloud" || ctx.env === "Hybrid";
-      document.getElementById("cspField").classList.toggle("hidden", !showCsp);
-      if (!showCsp) document.getElementById("cspSelect").value = "";
-
-      document.querySelectorAll(".overlay-row .chip").forEach(c => {
-        c.classList.toggle("active", c.querySelector("input").checked);
-      });
-
-      const envStr = ctx.env ? (ctx.env === "On-Prem" ? "On-Prem" : `${ctx.env} (${ctx.csp || "CSP Unset"})`) : "Env Unset";
-      const smStr = ctx.serviceModel || "Service Model Unset";
-      const supportStr = ctx.tenantSupport || "Support Unset";
-      const modeStr = ctx.buildMode === "InModel" ? "In-Model CI/CD" : ctx.buildMode === "LocalVet" ? "Local Build & Vet" : "Build Mode Unset";
-      const srcStr = ctx.sourceAvail === "SourceYes" ? "Source Available" : ctx.sourceAvail === "SourceNo" ? "No Source" : "Source Unset";
-      const ciaStr = ctx.ciaBaseline ? `CIA: ${ctx.ciaBaseline}` : "CIA Unset";
-      const ovStr = ctx.overlays.length ? ctx.overlays.join(", ") : "None selected";
-
-      document.getElementById("contextSummary").textContent =
-        `${envStr} • ${smStr} • ${supportStr} • ${modeStr} • ${srcStr} • ${ciaStr} • Overlays: ${ovStr} • ${controls.length} controls`;
-
-      renderList();
-      renderDetail();
-      renderTable();
-    }
-
-    function renderList() {
-      const ctx = getContext();
-      const q = document.getElementById("expSearch").value.toLowerCase();
-      const fam = document.getElementById("familyFilter").value;
-      const tag = document.getElementById("tagFilter").value;
-      const list = document.getElementById("controlList");
-      list.innerHTML = "";
-
-      const hasBaseline = Boolean(ctx.ciaBaseline);
-      const filtered = controls.filter(c => {
-        if (fam !== "ALL" && c.family !== fam) return false;
-        if (tag !== "ALL" && !(c.tags || []).includes(tag)) return false;
-        return `${c.id} ${c.name} ${(c.stigs || []).join(" ")} ${c.devsecops}`.toLowerCase().includes(q);
-      });
-
-      filtered.forEach(c => {
-        const type = computeType(c, ctx);
-        const fit = hasBaseline ? baselineRank[ctx.ciaBaseline] >= baselineRank[c.minBaseline || "Low"] : true;
-        const badgeText = !hasBaseline ? type : fit ? type : `Min ${c.minBaseline || "Low"}`;
-        const div = document.createElement("div");
-        div.className = "control-item" + (c.id === selectedId ? " active" : "");
-        div.onclick = () => { selectedId = c.id; renderList(); renderDetail(); };
-        div.innerHTML = `<div class="ci-top"><span>${c.id}</span><span class="badge ${fit ? badgeForType(type) : "b-oob"}">${badgeText}</span></div><div class="ci-name">${c.name}</div>`;
-        list.appendChild(div);
-      });
-
-      if (filtered.length && !filtered.some(c => c.id === selectedId)) {
-        selectedId = filtered[0].id;
-        renderDetail();
-      }
-    }
-
-    function renderDetail() {
-      const ctx = getContext();
-      const c = controls.find(x => x.id === selectedId);
-      const pane = document.getElementById("detailPane");
-      if (!c) return;
-
-      const type = computeType(c, ctx);
-      const tags = (c.tags || []).map(t => `<span class="badge ${badgeForTag(t)}">${t}</span>`).join("");
-      const stigs = (c.stigs || ["Container Platform SRG"]).map(s => `<span class="badge b-stig">${s}</span>`).join("");
-      const baselineLabel = ctx.ciaBaseline
-        ? `Selected: ${ctx.ciaBaseline} (Min: ${c.minBaseline || "Low"})`
-        : `Min Baseline: ${c.minBaseline || "Low"} (CIA Unset)`;
-
-      pane.innerHTML = `
-        <div class="detail-header">
-          <h2 class="detail-title">${c.id}: ${c.name}</h2>
-          <div class="detail-sub">NIST SP 800-53 Rev. 5 • Family ${c.family} • ${baselineLabel}</div>
-          <div class="pill-row"><span class="badge ${badgeForType(type)}">${type}</span>${tags}${stigs}</div>
-        </div>
-        <div class="grid-2">
-          <div class="card highlight"><h3>DevSecOps Translation</h3><p>${c.devsecops}</p></div>
-          <div class="card sca"><h3>Assessor Pushback</h3><p>${c.scaPushback}</p></div>
-        </div>
-        <div class="card vet" style="margin-bottom:14px;">
-          <h3>Build &amp; Vetting Posture (${ctx.buildMode === "InModel" ? "In-Model" : ctx.buildMode === "LocalVet" ? "Local Build" : "Mode Unset"} / ${ctx.sourceAvail === "SourceYes" ? "Source Available" : ctx.sourceAvail === "SourceNo" ? "No Source" : "Source Unset"})</h3>
-          <p>${vettingGuidance(ctx)}</p>
-        </div>
-        <div class="card" style="margin-bottom:14px;">
-          <h3>Shared Responsibility (${infraLabel(ctx)} • ${ctx.serviceModel || "Model Unset"})</h3>
-          <div class="resp-grid">
-            <div class="resp-box"><div class="role" style="color:#c4b5fd;">Infra / Host</div><div class="desc">${ctx.serviceModel === "SaaS" ? "Provider-managed SaaS stack." : `${infraLabel(ctx)} owns underlying host/enclave controls.`}</div></div>
-            <div class="resp-box"><div class="role" style="color:#fbcfe8;">ATO / Governance</div><div class="desc">${ctx.overlays.includes("IL5") ? "IL5 umbrella ATO & risk ceiling." : "System AO governance & waivers."}</div></div>
-            <div class="resp-box"><div class="role" style="color:#6ee7b7;">CERP (CtF)</div><div class="desc">${ctx.tenantSupport === "HostingOnly" ? "Minimal platform gate; tenant brings validated artifact." : "Isolated pipeline gates, scans, policy checks, and staging validation."}</div></div>
-            <div class="resp-box"><div class="role" style="color:#fcd34d;">Tenant (Helm)</div><div class="desc">${ctx.sourceAvail === "SourceNo" ? "Submits pre-built image/Helm chart, SBOM & vendor attestation." : "Submits source/Helm chart, digests, and remediates findings."}</div></div>
-          </div>
-        </div>
-        <div class="grid-2" style="margin-bottom:0;">
-          <div class="card tool-links">
-            <h3>OSS &amp; Licensed Tooling (Official Docs)</h3>
-            <p style="margin-bottom:6px;"><strong>OSS:</strong> ${renderToolLinks(c.ossTools)}</p>
-            <p><strong>Licensed:</strong> ${renderToolLinks(c.licensedTools)}</p>
-          </div>
-          <div class="card">
-            <h3>CtF / CRM Evidence</h3>
-            <p>${c.evidence}</p>
-          </div>
-        </div>`;
-    }
-
-    function renderTable() {
-      const ctx = getContext();
-      const q = document.getElementById("tblSearch").value.toLowerCase();
-      const tag = document.getElementById("tblTag").value;
-      const body = document.getElementById("crmBody");
-      body.innerHTML = "";
-
-      controls
-        .filter(c => (tag === "ALL" || (c.tags || []).includes(tag)) && `${c.id} ${c.name} ${(c.stigs || []).join(" ")} ${c.devsecops}`.toLowerCase().includes(q))
-        .forEach(c => {
-          const type = computeType(c, ctx);
-          const tags = (c.tags || []).map(t => `<span class="badge ${badgeForTag(t)}">${t}</span>`).join(" ");
-          const stigs = (c.stigs || []).map(s => `<span class="badge b-stig">${s}</span>`).join(" ");
-          const tr = document.createElement("tr");
-          tr.innerHTML = `
-            <td><strong>${c.id}</strong> ${tags}<br><span style="color:var(--muted);font-size:0.78rem;">${c.name}</span></td>
-            <td>${stigs || "—"}</td>
-            <td><span class="badge ${badgeForType(type)}">${type}</span></td>
-            <td class="tool-links"><strong>OSS:</strong> ${renderToolLinks(c.ossTools)}<br><strong>Lic:</strong> ${renderToolLinks(c.licensedTools)}</td>
-            <td>${c.evidence}</td>`;
-          body.appendChild(tr);
-        });
-    }
-
-    function renderReferencesView() {
-      const view = document.getElementById("viewRefs");
-      if (!view) return;
-
-      const query = (document.getElementById("refSearch")?.value || "").trim().toLowerCase();
-      const scopes = ["ALL", "Pipeline", "Hardening", "Supply Chain", "AppSec", "AI Overlay", "Privacy", "CRM / Inheritance"];
-
-      const matches = (item) => {
-        const scopeOk = activeRefScope === "ALL" || item.scope === activeRefScope;
-        const textOk = !query || `${item.title} ${item.scope}`.toLowerCase().includes(query);
-        return scopeOk && textOk;
-      };
-
-      const renderGroup = (label, items = []) => {
-        const filtered = items.filter(matches);
-        const rows = filtered.length
-          ? filtered.map(r => `<li><a href="${r.url}" target="_blank" rel="noopener">${r.title}</a> <span class="badge b-base">${r.scope}</span></li>`).join("")
-          : `<li style="color:var(--muted);">No matching references in this scope.</li>`;
-        return `<div class="card"><h3>${label} (${filtered.length})</h3><ul class="clean">${rows}</ul></div>`;
-      };
-
-      const chipsHtml = scopes.map(s =>
-        `<button type="button" class="chip ${activeRefScope === s ? "active" : ""}" onclick="setRefScope('${s}')">${s === "ALL" ? "All Scopes" : s}</button>`
-      ).join("");
-
-      view.innerHTML = `
-        <div class="card" style="margin-bottom:14px;">
-          <div class="toolbar" style="margin-bottom:10px;">
-            <input type="text" id="refSearch" placeholder="Search DoD, DISA, NIST, CISA, OWASP, OSCAL..." value="${query.replace(/"/g, "&quot;")}" oninput="renderReferencesView()" />
-          </div>
-          <div class="overlay-row" style="border-top:none; padding-top:0;">
-            <span class="overlay-label">Scope:</span>
-            ${chipsHtml}
-          </div>
-        </div>
-        <div class="grid-2">
-          ${renderGroup("DoD, DISA & CISA Resources", referencesData.dod)}
-          ${renderGroup("NIST & OWASP Resources", referencesData.nist)}
-        </div>
-      `;
-    }
-
-    function setRefScope(scope) {
-      activeRefScope = scope;
-      renderReferencesView();
-    }
-
-    async function loadReferences() {
-      try {
-        const res = await fetch("./data/references.json", { cache: "no-store" });
-        if (res.ok) {
-          const parsed = await res.json();
-          referencesData = {
-            dod: Array.isArray(parsed?.dod) && parsed.dod.length ? parsed.dod : defaultRefs.dod,
-            nist: Array.isArray(parsed?.nist) && parsed.nist.length ? parsed.nist : defaultRefs.nist
-          };
-        }
-      } catch (_) {}
-      renderReferencesView();
-    }
-
-    function loadCatalogFile(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          importOscalJson(JSON.parse(reader.result));
-          alert(`Loaded ${controls.length} controls from OSCAL JSON.`);
-        } catch {
-          alert("Could not parse JSON file. Expected a NIST OSCAL catalog JSON.");
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function importOscalJson(json) {
-      const groups = json?.catalog?.groups || [];
-      const imported = [];
-      groups.forEach(g => {
-        const fam = (g.id || "").toUpperCase();
-        (g.controls || []).forEach(ctrl => {
-          const id = (ctrl.id || "").toUpperCase();
-          const existing = baseControls.find(b => b.id.toLowerCase() === id.toLowerCase());
-          imported.push(existing || {
-            id, family: fam, name: ctrl.title || id, minBaseline: "Moderate",
-            tags: fam === "PT" ? ["Privacy"] : [],
-            stigs: fam === "AC" || fam === "SC" ? ["Kubernetes STIG", "Container Platform SRG"] : ["Container Platform SRG"],
-            baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
-            devsecops: "Imported from OSCAL catalog; map to CERP policy-as-code and Helm checks.",
-            scaPushback: "Verify whether this control is inherited from cloud/enclave or enforced in CERP.",
-            ossTools: ["OSCAL CLI", "OPA Gatekeeper", "Trivy"],
-            licensedTools: ["DISA STIG Viewer", "Anchore Enterprise"],
-            evidence: "OSCAL assessment result or CERP pipeline artifact."
-          });
-        });
-      });
-      if (imported.length) {
-        controls = imported;
-        selectedId = controls[0].id;
-        onContextChange();
-      }
-    }
-
-    function exportCSV() {
-      const ctx = getContext();
-      const headers = ["ID", "Family", "Name", "Tags", "STIGs", "Type", "Build Mode", "Source Available", "OSS Tools", "Licensed Tools", "Evidence"];
-      const rows = controls.map(c => [
-        c.id, c.family, c.name, (c.tags || []).join("|"), (c.stigs || []).join("|"), computeType(c, ctx),
-        ctx.buildMode || "Unset", ctx.sourceAvail || "Unset", (c.ossTools || []).join("|"), (c.licensedTools || []).join("|"), c.evidence
-      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
-      const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `CRM_${ctx.env || "Unset"}_${ctx.serviceModel || "Unset"}_${ctx.buildMode || "Unset"}.csv`;
-      a.click();
-    }
-
-    async function autoLoadCatalog() {
-      try {
-        const res = await fetch("./data/catalog.json", { cache: "no-store" });
-        if (!res.ok) return;
-        importOscalJson(await res.json());
-      } catch (_) {}
-    }
-
-    onContextChange();
-    loadReferences();
-    autoLoadCatalog();
-  </script>
-</body>
-</html>
+    function badgeForTag(tag)
