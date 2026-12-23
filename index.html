@@ -669,7 +669,16 @@ function renderReferencesView() {
   if (!view) return;
 
   const query = (document.getElementById("refSearch")?.value || "").trim().toLowerCase();
-  const scopes = ["ALL", "Pipeline", "Hardening", "AI Overlay", "Privacy", "CRM / Inheritance"];
+ const scopes = [
+  "ALL",
+  "Pipeline",
+  "Hardening",
+  "Supply Chain",
+  "AppSec",
+  "AI Overlay",
+  "Privacy",
+  "CRM / Inheritance"
+];
 
   const matches = (item) => {
     const scopeOk = activeRefScope === "ALL" || item.scope === activeRefScope;
