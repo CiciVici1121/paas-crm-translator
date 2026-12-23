@@ -9,5 +9,72 @@
     { "title": "NIST SP 800-53 Rev. 5 (incl. Release 5.2.0)", "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final", "scope": "Privacy" },
     { "title": "NIST OSCAL Content (GitHub)", "url": "https://github.com/usnistgov/oscal-content", "scope": "Pipeline" },
     { "title": "NIST SP 800-53 Control Overlays for AI Systems (COSAiS)", "url": "https://csrc.nist.gov/Projects/cosis", "scope": "AI Overlay" }
+  ],
+
+{
+  "dod": [
+    {
+      "title": "DoD Enterprise DevSecOps Reference Design (PDF)",
+      "url": "https://dodcio.defense.gov/Portals/0/Documents/Library/DevSecOpsReferenceDesign.pdf",
+      "scope": "Pipeline"
+    },
+    {
+      "title": "DoD Enterprise DevSecOps Reference Design v1.0 (PDF)",
+      "url": "https://dodcio.defense.gov/Portals/0/Documents/DoD%20Enterprise%20DevSecOps%20Reference%20Design%20v1.0_Public%20Release.pdf",
+      "scope": "Pipeline"
+    },
+    {
+      "title": "DISA Cyber Exchange — STIGs & SRGs",
+      "url": "https://public.cyber.mil/stigs/",
+      "scope": "Hardening"
+    },
+    {
+      "title": "NSA CSI — Cloud Shared Responsibility Model (PDF)",
+      "url": "https://media.defense.gov/2024/Mar/07/2003407863/-1/-1/0/CSI-CloudTop10-Shared-Responsibility-Model.PDF",
+      "scope": "CRM / Inheritance"
+    },
+    {
+      "title": "CISA 2026 Minimum Elements for a Software Bill of Materials (SBOM)",
+      "url": "https://www.cisa.gov/resources-tools/resources/2026-minimum-elements-software-bill-materials-sbom",
+      "scope": "Supply Chain"
+    },
+    {
+      "title": "CISA / DoD 2026 SBOM Minimum Elements Guidance (PDF)",
+      "url": "https://media.defense.gov/2026/Jul/29/2003971159/-1/-1/0/CSI_2026_cisa_sbom_minimum_elements_508c.PDF",
+      "scope": "Supply Chain"
+    },
+    {
+      "title": "CISA Software Bill of Materials for AI — Minimum Elements",
+      "url": "https://www.cisa.gov/resources-tools/resources/software-bill-materials-si-minimum-elements",
+      "scope": "AI Overlay"
+    }
+  ],
+  "nist": [
+    {
+      "title": "NIST SP 800-53 Rev. 5 (incl. Release 5.2.0)",
+      "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+      "scope": "Privacy"
+    },
+    {
+      "title": "NIST OSCAL Content (GitHub)",
+      "url": "https://github.com/usnistgov/oscal-content",
+      "scope": "Pipeline"
+    },
+    {
+      "title": "NIST SP 800-218A: SSDF Community Profile for Generative AI & Foundation Models",
+      "url": "https://csrc.nist.gov/pubs/sp/800/218/a/final",
+      "scope": "Supply Chain"
+    },
+    {
+      "title": "OWASP Application Security Verification Standard (ASVS v5.0.0)",
+      "url": "https://asvs.owasp.org/",
+      "scope": "AppSec"
+    },
+    {
+      "title": "OWASP Top 10 for Agentic Applications (2026)",
+      "url": "https://genai.owasp.org/top-10-for-agentic-applications-2026/",
+      "scope": "AI Overlay"
+    }
   ]
+}  
 }
