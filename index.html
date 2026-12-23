@@ -3,146 +3,162 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IL5 DevSecOps CRM & NIST Rev 5 Translator</title>
+  <title>IL5 DevSecOps Control Explorer & CRM</title>
   <style>
     :root {
       --bg: #0f172a;
-      --card: #1e293b;
+      --panel: #1e293b;
+      --panel-alt: #162032;
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --tenant: #f59e0b;
-      --cerp: #10b981;
       --platform: #8b5cf6;
       --warpcore: #ec4899;
+      --cerp: #10b981;
+      --tenant: #f59e0b;
+      --inherited: #22c55e;
+      --hybrid: #38bdf8;
+      --customer: #f59e0b;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
-    .container { max-width: 1300px; margin: 0 auto; }
-    header { margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
-    h1 { margin: 0 0 8px 0; font-size: 1.75rem; color: var(--accent); }
-    .subtitle { color: var(--muted); font-size: 0.95rem; margin: 0; }
-    
-    .legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-    .b-platform { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid var(--platform); }
-    .b-warpcore { background: rgba(236, 72, 153, 0.2); color: #fbcfe8; border: 1px solid var(--warpcore); }
-    .b-cerp { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid var(--cerp); }
-    .b-tenant { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid var(--tenant); }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .app { max-width: 1400px; margin: 0 auto; padding: 20px; }
 
-    .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; align-items: center; }
-    input, select, button {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-      padding: 10px 14px; border-radius: 8px; font-size: 0.9rem;
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.55rem; color: var(--accent); }
+    .subtitle { margin: 4px 0 0 0; color: var(--muted); font-size: 0.9rem; }
+
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.88rem;
     }
-    input { flex: 1; min-width: 240px; }
-    button { background: var(--accent); color: #0f172a; font-weight: 700; cursor: pointer; border: none; }
-    button:hover { opacity: 0.9; }
-    button.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
 
-    .table-wrap { overflow-x: auto; background: var(--card); border-radius: 12px; border: 1px solid var(--border); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+    .b-platform { background: rgba(139,92,246,.2); color: #c4b5fd; border: 1px solid var(--platform); }
+    .b-warpcore { background: rgba(236,72,153,.2); color: #fbcfe8; border: 1px solid var(--warpcore); }
+    .b-cerp { background: rgba(16,185,129,.2); color: #6ee7b7; border: 1px solid var(--cerp); }
+    .b-tenant { background: rgba(245,158,11,.2); color: #fcd34d; border: 1px solid var(--tenant); }
+    .b-base { background: rgba(148,163,184,.15); color: #e2e8f0; border: 1px solid #475569; }
+    .b-inh { background: rgba(34,197,94,.18); color: #86efac; border: 1px solid var(--inherited); }
+    .b-hyb { background: rgba(56,189,248,.18); color: #7dd3fc; border: 1px solid var(--hybrid); }
+
+    /* Explorer Layout */
+    .explorer { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .explorer { grid-template-columns: 1fr; } }
+
+    .sidebar { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .sidebar input, .sidebar select {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 12px; border-radius: 8px; font-size: 0.88rem; margin-bottom: 10px;
+    }
+    .control-list { max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .control-item {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid transparent;
+      cursor: pointer; background: var(--panel-alt); transition: 0.15s;
+    }
+    .control-item:hover { border-color: var(--accent); }
+    .control-item.active { background: rgba(56,189,248,0.14); border-color: var(--accent); }
+    .ci-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.9rem; color: var(--accent); }
+    .ci-name { font-size: 0.8rem; color: #cbd5e1; margin-top: 2px; }
+
+    /* Detail Card */
+    .detail { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+    .detail-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 18px; }
+    .detail-title { margin: 0; font-size: 1.5rem; }
+    .detail-sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 750px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h3 { margin: 0 0 10px 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+    .card p { margin: 0; font-size: 0.92rem; }
+    .card.highlight { border-left: 4px solid var(--accent); }
+    .card.sca { border-left: 4px solid var(--tenant); }
+
+    /* Responsibility Split Bar */
+    .resp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
+    @media (max-width: 850px) { .resp-grid { grid-template-columns: 1fr 1fr; } }
+    .resp-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .resp-box .role { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+    .resp-box .desc { font-size: 0.82rem; color: #cbd5e1; }
+
+    ul.clean { margin: 0; padding-left: 18px; font-size: 0.9rem; }
+    ul.clean li { margin-bottom: 6px; }
+
+    /* Table View */
+    .hidden { display: none !important; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .toolbar input { flex: 1; min-width: 220px; background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 9px 12px; border-radius: 8px; }
+    .toolbar select, .btn { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 9px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+    .btn-primary { background: var(--accent); color: #0f172a; border: none; }
+    .table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
     table { width: 100%; border-collapse: collapse; text-align: left; }
-    th, td { padding: 14px 16px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: 0.88rem; }
-    th { background: #162032; color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 0.78rem; letter-spacing: 0.5px; }
-    tr:last-child td { border-bottom: none; }
-    tr:hover { background: rgba(255, 255, 255, 0.02); }
-    .control-id { font-weight: 700; color: var(--accent); white-space: nowrap; }
-    .family { font-size: 0.75rem; color: var(--muted); display: block; margin-top: 2px; }
-    .rmf-text { color: var(--muted); font-style: italic; font-size: 0.83rem; }
-    .devsecops-text { color: var(--text); font-weight: 500; }
-    .evidence { font-size: 0.82rem; color: #cbd5e1; margin-top: 6px; }
-    .evidence strong { color: var(--cerp); }
-
-    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; padding: 16px; }
-    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; max-width: 500px; width: 100%; }
-    .modal h2 { margin-top: 0; font-size: 1.25rem; }
-    .form-group { margin-bottom: 12px; }
-    .form-group label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
-    .form-group input, .form-group select, .form-group textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+    th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: 0.86rem; }
+    th { background: var(--panel-alt); color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+    tr:hover { background: rgba(255,255,255,0.02); }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="app">
     <header>
-      <h1>IL5 DevSecOps CRM & NIST Rev 5 Translator</h1>
-      <p class="subtitle">Mapping 3rd-party Helm chart submissions through the isolated CERP pipeline into Mission Manager (Palantir) &amp; Warpcore.</p>
-      <div class="legend">
-        <span class="badge b-platform">Palantir / MM (Inherited Infra)</span>
-        <span class="badge b-warpcore">Warpcore (Overall ATO)</span>
-        <span class="badge b-cerp">CERP Pipeline (CtF / Shared)</span>
-        <span class="badge b-tenant">Tenant (3rd-Party App / Helm)</span>
+      <div>
+        <h1>IL5 DevSecOps Control Explorer & CRM</h1>
+        <p class="subtitle">Multi-Tenant Shared Responsibility Translator for Palantir (MM), Warpcore, CERP Pipeline &amp; 3rd-Party Helm Charts</p>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tabExplorer" onclick="switchTab('explorer')">Control Explorer</button>
+        <button class="tab-btn" id="tabMatrix" onclick="switchTab('matrix')">Full CRM Table</button>
       </div>
     </header>
 
-    <div class="controls">
-      <input type="text" id="searchInput" placeholder="Search control (e.g., AC-2, Helm, container, scan)..." oninput="renderTable()">
-      <select id="ownerFilter" onchange="renderTable()">
-        <option value="ALL">All Responsible Parties</option>
-        <option value="Tenant">Tenant (3rd-Party App)</option>
-        <option value="CERP">CERP Pipeline (CtF)</option>
-        <option value="Platform">Palantir / MM (Infra)</option>
-        <option value="Warpcore">Warpcore (ATO)</option>
-      </select>
-      <button class="secondary" onclick="openModal()">+ Add Control</button>
-      <button onclick="exportCSV()">Export CRM to CSV</button>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 110px;">Control</th>
-            <th style="width: 160px;">Responsibility</th>
-            <th style="width: 24%;">Legacy RMF / JSIG View</th>
-            <th style="width: 30%;">DevSecOps Translation (Plain English)</th>
-            <th>Pipeline / Staging Artifact (Evidence)</th>
-          </tr>
-        </thead>
-        <tbody id="crmBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- Add Control Modal -->
-  <div class="modal-bg" id="addModal">
-    <div class="modal">
-      <h2>Add Custom Control Mapping</h2>
-      <div class="form-group">
-        <label>Control ID (e.g., SI-2)</label>
-        <input type="text" id="mId" placeholder="SI-2">
-      </div>
-      <div class="form-group">
-        <label>Control Family / Name</label>
-        <input type="text" id="mName" placeholder="Flaw Remediation">
-      </div>
-      <div class="form-group">
-        <label>Primary Owner</label>
-        <select id="mOwner">
-          <option value="Tenant">Tenant (3rd-Party App)</option>
-          <option value="CERP">CERP Pipeline (CtF)</option>
-          <option value="Platform">Palantir / MM (Infra)</option>
-          <option value="Warpcore">Warpcore (ATO)</option>
+    <!-- VIEW 1: INTERACTIVE CONTROL EXPLORER -->
+    <section id="viewExplorer" class="explorer">
+      <aside class="sidebar">
+        <input type="text" id="expSearch" placeholder="Search ID, name, or keyword..." oninput="renderList()" />
+        <select id="expFilter" onchange="renderList()">
+          <option value="ALL">All Inheritance Types</option>
+          <option value="Inherited">Fully Inherited (MM / Warpcore)</option>
+          <option value="Hybrid">Hybrid / Shared (CERP + Tenant)</option>
+          <option value="Tenant">Tenant-Owned (Helm / App)</option>
         </select>
+        <div class="control-list" id="controlList"></div>
+      </aside>
+
+      <main class="detail" id="detailPane"></main>
+    </section>
+
+    <!-- VIEW 2: FULL CRM TABLE -->
+    <section id="viewMatrix" class="hidden">
+      <div class="toolbar">
+        <input type="text" id="tblSearch" placeholder="Filter table..." oninput="renderTable()" />
+        <select id="tblFilter" onchange="renderTable()">
+          <option value="ALL">All Inheritance Types</option>
+          <option value="Inherited">Inherited</option>
+          <option value="Hybrid">Hybrid / Shared</option>
+          <option value="Tenant">Tenant-Owned</option>
+        </select>
+        <button class="btn btn-primary" onclick="exportCSV()">Export CRM to CSV</button>
       </div>
-      <div class="form-group">
-        <label>Legacy RMF / JSIG Language</label>
-        <textarea id="mRmf" rows="2"></textarea>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Control</th>
+              <th>Type</th>
+              <th>Baselines</th>
+              <th>DevSecOps Reality (Plain English)</th>
+              <th>Primary Artifact / CtF Evidence</th>
+            </tr>
+          </thead>
+          <tbody id="crmBody"></tbody>
+        </table>
       </div>
-      <div class="form-group">
-        <label>DevSecOps Translation</label>
-        <textarea id="mDev" rows="2"></textarea>
-      </div>
-      <div class="form-group">
-        <label>CERP / Staging Evidence</label>
-        <input type="text" id="mEv" placeholder="e.g., Trivy / Anchore scan report in CERP">
-      </div>
-      <div class="modal-actions">
-        <button class="secondary" onclick="closeModal()">Cancel</button>
-        <button onclick="addControl()">Save to Table</button>
-      </div>
-    </div>
+    </section>
   </div>
 
   <script>
@@ -150,141 +166,335 @@
       {
         id: "CM-2",
         name: "Baseline Configuration",
-        owner: "CERP",
-        ownerLabel: "CERP + Tenant",
-        rmf: "Develop, document, and maintain a current baseline configuration of the system under configuration control.",
-        devsecops: "Your Helm chart and container images ARE the baseline. No manual SSH tweaking in Mission Manager—if it isn't in the version-controlled Helm chart submitted to CERP, it doesn't exist.",
-        evidence: "Immutable Helm chart in Git + pinned image digests (SHA256) promoted through Tenant Staging."
+        family: "Configuration Management",
+        type: "Hybrid",
+        baselines: ["Low", "Moderate", "High", "IL5"],
+        legacyRmf: "Develop, document, and maintain a current baseline configuration of the system under configuration control.",
+        devsecops: "Stop maintaining Word docs and Excel baselines. In a multi-tenant cloud, your Git repo + Helm chart + pinned container image digest (SHA256) IS the baseline. No manual changes inside Mission Manager.",
+        scaPushback: "If an assessor asks for a 'system hardware/software inventory sheet,' point them to the Helm chart values and container image tags promoted through the CERP pipeline.",
+        split: {
+          platform: "Maintains underlying Kubernetes node OS, cluster config, and IL5 enclave baseline.",
+          warpcore: "Approves overall platform baseline changes under the umbrella ATO.",
+          cerp: "Validates Helm chart schema, pins image digests, and blocks unapproved drift before promotion.",
+          tenant: "Declares all app dependencies, ports, and env vars strictly inside their submitted Helm chart."
+        },
+        requirements: [
+          "All container images must use immutable digests or locked version tags (no ':latest').",
+          "Changes are submitted via a new Helm chart PR through CERP—never patched live.",
+          "Include an SBOM (Software Bill of Materials) referencing exact packaged libraries."
+        ],
+        evidence: "Git commit history for the Helm chart + CERP promotion log + pinned SHA256 image digests."
       },
       {
         id: "RA-5",
-        name: "Vulnerability Monitoring & Scanning",
-        owner: "CERP",
-        ownerLabel: "CERP (CtF Gate)",
-        rmf: "Monitor and scan for vulnerabilities in the system and hosted applications; remediate legitimate flaws in accordance with organizational risk assessments.",
-        devsecops: "Automated container scanning runs inside the isolated CERP container on every Helm submission. Critical/High CVEs must be patched in the base image or formally risk-accepted before the Certificate to Field (CtF) is issued.",
-        evidence: "Automated CVE/SBOM scan report generated by CERP pipeline; zero unmitigated CAT I findings."
-      },
-      {
-        id: "SA-11",
-        name: "Developer Testing & Evaluation",
-        owner: "Tenant",
-        ownerLabel: "Tenant (3rd-Party)",
-        rmf: "Require the developer of the system, component, or service to create and implement a security assessment plan, perform unit/static/dynamic tests.",
-        devsecops: "Tenants run their own SAST/DAST and unit tests before throwing the Helm chart over the wall. CERP verifies the output in staging—we don't write the app code or fix their bugs.",
-        evidence: "Tenant CI/CD SAST/DAST results + successful deployment health checks in Tenant Staging."
-      },
-      {
-        id: "SC-7",
-        name: "Boundary Protection",
-        owner: "Platform",
-        ownerLabel: "Palantir / MM",
-        rmf: "Monitor and control communications at the external managed interfaces to the system and at key internal managed interfaces.",
-        devsecops: "Palantir/Mission Manager enforces the IL5 enclave boundary and service mesh. Tenants only declare required ingress/egress ports via Kubernetes NetworkPolicies inside their Helm chart.",
-        evidence: "Inherited MM boundary accreditation + Kubernetes NetworkPolicy YAML inside the Helm chart."
+        name: "Vulnerability Monitoring and Scanning",
+        family: "Risk Assessment",
+        type: "Hybrid",
+        baselines: ["Low", "Moderate", "High", "IL5"],
+        legacyRmf: "Monitor and scan for vulnerabilities in the system and hosted applications; remediate flaws in accordance with organizational risk assessments.",
+        devsecops: "Scanning is automated inside the isolated CERP container every time a tenant submits a Helm chart. Findings are triaged at the container/app layer—tenants do NOT scan Mission Manager's underlying nodes.",
+        scaPushback: "Legacy JSIG reviewers often demand Nessus/ACAS credentialed OS scans for every container. In ephemeral cloud/Kubernetes, container image scanning (Trivy/Anchore/etc.) in the pipeline replaces OS-level Nessus scans.",
+        split: {
+          platform: "Scans and patches underlying cloud hypervisor, host OS, and Kubernetes control plane.",
+          warpcore: "Sets overall risk tolerance thresholds and reviews escalated POA&Ms for the ATO.",
+          cerp: "Runs automated CVE & SBOM scans on submitted tenant containers and enforces the CtF gate.",
+          tenant: "Rebuilds base images to clear Critical/High CVEs or submits a formal mitigation/false-positive justification."
+        },
+        requirements: [
+          "Zero unmitigated CAT I / Critical CVEs allowed to pass the CERP gate.",
+          "Use approved hardened base images (e.g., Iron Bank / UBI minimal) to minimize findings.",
+          "False positives require vendor proof or reachability justification before CtF sign-off."
+        ],
+        evidence: "Automated CVE/SBOM scan report from CERP isolated container + CtF disposition memo."
       },
       {
         id: "AC-6",
         name: "Least Privilege",
-        owner: "Tenant",
-        ownerLabel: "Tenant (Shared)",
-        rmf: "Employ the principle of least privilege, allowing only authorized accesses for users and processes which are necessary to accomplish assigned tasks.",
-        devsecops: "Containers cannot run as root. Tenants must configure non-root UIDs, read-only root filesystems, and scoped Kubernetes RBAC in their Helm values. CERP rejects privileged pods automatically.",
-        evidence: "Policy-as-code check (e.g., Kyverno/OPA) passing in CERP isolated container."
+        family: "Access Control",
+        type: "Hybrid",
+        baselines: ["Moderate", "High", "IL5"],
+        legacyRmf: "Employ the principle of least privilege, allowing only authorized accesses for users and processes necessary to accomplish assigned tasks.",
+        devsecops: "At the container layer, this means non-root execution, dropped Linux capabilities, and tightly scoped Kubernetes RBAC. We enforce this with policy-as-code in CERP before the app ever touches Tenant Staging.",
+        scaPushback: "Don't let the discussion drift into host-level sudoers files. Tenants don't get SSH access to MM nodes; the boundary is the pod's securityContext and RBAC manifest.",
+        split: {
+          platform: "Enforces IAM boundaries, namespace isolation, and node-level privilege separation.",
+          warpcore: "Defines overarching privileged-user governance for platform admins.",
+          cerp: "Runs policy-as-code checks (e.g., OPA/Kyverno) rejecting privileged pods automatically.",
+          tenant: "Configures runAsNonRoot: true, read-only root filesystem, and minimal K8s Role/RoleBinding in Helm."
+        },
+        requirements: [
+          "Container must run as a non-root UID (no root / UID 0).",
+          "privileged: true and hostNetwork: true are strictly prohibited.",
+          "Request only the exact Kubernetes API permissions the app actually needs."
+        ],
+        evidence: "Passing policy-as-code gate in CERP + Helm values.yaml securityContext snippet."
+      },
+      {
+        id: "SC-7",
+        name: "Boundary Protection",
+        family: "System and Communications Protection",
+        type: "Inherited",
+        baselines: ["Low", "Moderate", "High", "IL5"],
+        legacyRmf: "Monitor and control communications at the external managed interfaces to the system and at key internal managed interfaces.",
+        devsecops: "The heavy lifting (IL5 enclave perimeter, firewalls, service mesh mTLS) is inherited from Palantir/Mission Manager. Tenants just declare which ports their app needs to talk on using Kubernetes NetworkPolicies.",
+        scaPushback: "When asked for 'firewall rule review spreadsheets and enclave diagrams,' hand them MM's inherited boundary accreditation and the tenant's NetworkPolicy YAML.",
+        split: {
+          platform: "Operates the IL5 perimeter, Cloud Access Point (CAP), ingress controllers, and service mesh.",
+          warpcore: "Authorizes external interconnections and cross-boundary data flows.",
+          cerp: "Checks that Helm NetworkPolicies don't expose unauthorized external ports or wildcard egress.",
+          tenant: "Documents required internal/external ports and protocols inside the Helm NetworkPolicy."
+        },
+        requirements: [
+          "Default-deny ingress/egress posture where supported by namespace policy.",
+          "Explicitly list required ports and protocols in the Helm chart.",
+          "All external traffic must route through MM's approved ingress/TLS termination."
+        ],
+        evidence: "Inherited MM IL5 boundary accreditation + Helm NetworkPolicy manifest."
       },
       {
         id: "AU-2",
         name: "Event Logging",
-        owner: "Platform",
-        ownerLabel: "Palantir / MM",
-        rmf: "Identify the types of events that the system is capable of logging in support of the audit function.",
-        devsecops: "Mission Manager captures cluster and infrastructure logs automatically. Tenants just need to ensure their app writes structured logs to stdout/stderr instead of local disk files inside the container.",
-        evidence: "App logs visible in MM centralized logging stack during Tenant Staging validation."
+        family: "Audit and Accountability",
+        type: "Inherited",
+        baselines: ["Low", "Moderate", "High", "IL5"],
+        legacyRmf: "Identify the types of events that the system is capable of logging in support of the audit function.",
+        devsecops: "The platform handles log collection, shipping, and retention. Tenants just make sure their app writes logs to stdout/stderr (not hidden files inside the container) so the cluster picks them up automatically.",
+        scaPushback: "Tenants do NOT need to deploy their own SIEM or Splunk forwarders inside every container—that breaks cloud-native design and duplicates MM's inherited logging stack.",
+        split: {
+          platform: "Captures, forwards, protects, and retains cluster, audit, and container stdout/stderr logs.",
+          warpcore: "Sets enterprise audit retention rules and reviews high-level compliance.",
+          cerp: "Verifies in Tenant Staging that app logs emit properly and contain no plaintext secrets.",
+          tenant: "Outputs structured auth/error/security events to stdout/stderr (JSON preferred)."
+        },
+        requirements: [
+          "Log authentication successes/failures and privileged app actions.",
+          "Write logs to stdout/stderr—never rely on ephemeral local container disk.",
+          "Never log passwords, API keys, or session tokens in plaintext."
+        ],
+        evidence: "Sample app logs captured in MM centralized logging during Tenant Staging validation."
+      },
+      {
+        id: "SA-11",
+        name: "Developer Testing and Evaluation",
+        family: "System and Services Acquisition",
+        type: "Tenant",
+        baselines: ["Moderate", "High", "IL5"],
+        legacyRmf: "Require the developer of the system, component, or service to create and implement a security assessment plan and perform static/dynamic testing.",
+        devsecops: "Shift-left: the 3rd-party tenant owns code quality and testing before submitting their Helm chart. CERP vets the packaged artifact and staging behavior; our team does not debug or rewrite tenant source code.",
+        scaPushback: "Instead of a 50-page manual test plan PDF, accept automated CI/CD outputs (SAST, DAST, dependency checks, and unit tests) tied to the release tag.",
+        split: {
+          platform: "No responsibility for 3rd-party application source code.",
+          warpcore: "Requires testing evidence as part of overall risk acceptance.",
+          cerp: "Verifies deployment stability and runs container/policy checks in isolated staging.",
+          tenant: "Executes SAST/DAST and unit tests in their own CI/CD before submitting to CERP."
+        },
+        requirements: [
+          "Provide recent SAST/DAST summary or attestation for the submitted app version.",
+          "App must pass readiness/liveness health probes in Tenant Staging.",
+          "Remediate critical code-level findings prior to promotion."
+        ],
+        evidence: "Tenant CI/CD test summary + passing Tenant Staging smoke test."
       },
       {
         id: "CA-6",
         name: "Authorization",
-        owner: "Warpcore",
-        ownerLabel: "Warpcore (ATO)",
-        rmf: "Assign a senior official as the authorizing official for the system; authorize the system for processing before commencing operations.",
-        devsecops: "Warpcore holds the overall IL5 ATO envelope. Our team issues the Certificate to Field (CtF) for individual 3rd-party apps once they pass the CERP pipeline and Tenant Staging checks—no 18-month paper binders per app.",
-        evidence: "Warpcore ATO letter + signed CtF artifact generated at the end of the CERP pipeline."
+        family: "Assessment, Authorization, and Monitoring",
+        type: "Inherited",
+        baselines: ["Low", "Moderate", "High", "IL5"],
+        legacyRmf: "Assign a senior official as the authorizing official; authorize the system for processing before commencing operations.",
+        devsecops: "Warpcore holds the umbrella IL5 ATO for the platform. Instead of doing a slow, full-blown RMF ATO for every 3rd-party app, your team runs CERP + Tenant Staging to issue a faster Certificate to Field (CtF).",
+        scaPushback: "Explain the difference between the Platform ATO (Warpcore) and App CtF (your pipeline). Not every microservice needs its own 18-month paper binder.",
+        split: {
+          platform: "Operates within the authorized IL5 enclave boundary.",
+          warpcore: "Serves as Authorizing Official (AO) for the overall platform ATO.",
+          cerp: "Generates the technical trust package required to issue the app's Certificate to Field (CtF).",
+          tenant: "Submits accurate app metadata, data sensitivity, and responds to CtF findings."
+        },
+        requirements: [
+          "Confirm app data classification stays within the platform's IL5 ceiling.",
+          "Complete all required CERP gates and staging checks before CtF sign-off.",
+          "Re-submit through CERP on major version bumps or new external interfaces."
+        ],
+        evidence: "Warpcore ATO memo + signed Certificate to Field (CtF) tied to the Helm chart version."
       },
       {
         id: "SC-28",
         name: "Protection of Information at Rest",
-        owner: "Platform",
-        ownerLabel: "Palantir / MM",
-        rmf: "Protect the confidentiality and integrity of information at rest using FIPS 140-2/3 validated cryptography.",
-        devsecops: "Storage encryption is fully inherited from Mission Manager / IL5 cloud infrastructure. Tenants should not bundle hardcoded secrets or unencrypted databases inside their Helm charts.",
-        evidence: "Inherited MM storage encryption + secret scanning pass in CERP."
-      },
-      {
-        id: "CM-6",
-        name: "Configuration Settings",
-        owner: "CERP",
-        ownerLabel: "CERP + Tenant",
-        rmf: "Establish and document configuration settings for components employed within the system using mandatory DoD STIG checklists.",
-        devsecops: "Stop filling out manual Excel STIG checklists for ephemeral containers. Enforce hardened base images and automated compliance profiles inside the CERP container.",
-        evidence: "Automated STIG/CIS benchmark scan output from CERP pipeline."
-      },
-      {
-        id: "SI-7",
-        name: "Software, Firmware, and Information Integrity",
-        owner: "CERP",
-        ownerLabel: "CERP (CtF Gate)",
-        rmf: "Employ integrity verification tools to detect unauthorized changes to software, firmware, and information.",
-        devsecops: "Sign the container images and Helm charts inside CERP before promoting them into Mission Manager. If someone tampers with a chart after staging, MM won't run it.",
-        evidence: "Cryptographic signatures / attestation logs generated by the CERP pipeline."
+        family: "System and Communications Protection",
+        type: "Inherited",
+        baselines: ["Moderate", "High", "IL5"],
+        legacyRmf: "Protect the confidentiality and integrity of information at rest using FIPS-validated cryptography.",
+        devsecops: "Disk/volume encryption at rest is inherited from the IL5 cloud infrastructure managed by Palantir/MM. Tenants just have to avoid bundling hardcoded secrets or unencrypted credentials inside their Helm charts.",
+        scaPushback: "Tenants don't need to prove FIPS disk encryption on their containers—just prove they aren't baking secrets into ConfigMaps or image layers.",
+        split: {
+          platform: "Encrypts persistent volumes, object storage, and backups using FIPS-validated crypto.",
+          warpcore: "Accepts inherited CSP/IaaS cryptography validation.",
+          cerp: "Runs secret scanning on Helm charts and container images to catch leaked keys.",
+          tenant: "Injects secrets at runtime via approved secrets manager; never hardcodes creds."
+        },
+        requirements: [
+          "No hardcoded passwords, tokens, or private keys in Helm values or Git.",
+          "Use platform-provided Kubernetes Secrets / external secret injection.",
+          "Persist sensitive data only to encrypted MM storage classes."
+        ],
+        evidence: "Inherited MM encryption statement + passing CERP secret-scan report."
       }
     ];
 
-    function getBadgeClass(owner) {
-      if (owner === "Platform") return "b-platform";
-      if (owner === "Warpcore") return "b-warpcore";
-      if (owner === "CERP") return "b-cerp";
+    let selectedId = controls[0].id;
+
+    function badgeForType(type) {
+      if (type === "Inherited") return "b-inh";
+      if (type === "Hybrid") return "b-hyb";
       return "b-tenant";
     }
 
+    function switchTab(tab) {
+      const isExp = tab === "explorer";
+      document.getElementById("viewExplorer").classList.toggle("hidden", !isExp);
+      document.getElementById("viewMatrix").classList.toggle("hidden", isExp);
+      document.getElementById("tabExplorer").classList.toggle("active", isExp);
+      document.getElementById("tabMatrix").classList.toggle("active", !isExp);
+    }
+
+    function renderList() {
+      const q = document.getElementById("expSearch").value.toLowerCase();
+      const f = document.getElementById("expFilter").value;
+      const list = document.getElementById("controlList");
+      list.innerHTML = "";
+
+      const filtered = controls
+        .filter(c => f === "ALL" || c.type === f)
+        .filter(c =>
+          c.id.toLowerCase().includes(q) ||
+          c.name.toLowerCase().includes(q) ||
+          c.family.toLowerCase().includes(q) ||
+          c.devsecops.toLowerCase().includes(q)
+        );
+
+      filtered.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "control-item" + (c.id === selectedId ? " active" : "");
+        div.onclick = () => { selectedId = c.id; renderList(); renderDetail(); };
+        div.innerHTML = `
+          <div class="ci-top">
+            <span>${c.id}</span>
+            <span class="badge ${badgeForType(c.type)}">${c.type}</span>
+          </div>
+          <div class="ci-name">${c.name}</div>
+        `;
+        list.appendChild(div);
+      });
+
+      if (filtered.length > 0 && !filtered.some(c => c.id === selectedId)) {
+        selectedId = filtered[0].id;
+        renderDetail();
+      }
+    }
+
+    function renderDetail() {
+      const c = controls.find(x => x.id === selectedId);
+      const pane = document.getElementById("detailPane");
+      if (!c) return;
+
+      const basePills = c.baselines.map(b => `<span class="badge b-base">${b}</span>`).join("");
+      const reqList = c.requirements.map(r => `<li>${r}</li>`).join("");
+
+      pane.innerHTML = `
+        <div class="detail-header">
+          <div>
+            <h2 class="detail-title">${c.id}: ${c.name}</h2>
+            <div class="detail-sub">NIST SP 800-53 Rev 5 • ${c.family}</div>
+            <div class="pill-row">
+              <span class="badge ${badgeForType(c.type)}">${c.type} Responsibility</span>
+              ${basePills}
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card highlight">
+            <h3>DevSecOps &amp; Cloud Reality (Plain English)</h3>
+            <p>${c.devsecops}</p>
+          </div>
+          <div class="card sca">
+            <h3>How to Push Back on Legacy JSIG / SCA Questions</h3>
+            <p>${c.scaPushback}</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 16px;">
+          <h3>Multi-Tenant Shared Responsibility Breakdown</h3>
+          <div class="resp-grid">
+            <div class="resp-box">
+              <div class="role" style="color:#c4b5fd;">Palantir / MM (Infra)</div>
+              <div class="desc">${c.split.platform}</div>
+            </div>
+            <div class="resp-box">
+              <div class="role" style="color:#fbcfe8;">Warpcore (ATO)</div>
+              <div class="desc">${c.split.warpcore}</div>
+            </div>
+            <div class="resp-box">
+              <div class="role" style="color:#6ee7b7;">CERP Pipeline (CtF)</div>
+              <div class="desc">${c.split.cerp}</div>
+            </div>
+            <div class="resp-box">
+              <div class="role" style="color:#fcd34d;">3rd-Party Tenant (Helm)</div>
+              <div class="desc">${c.split.tenant}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 0;">
+          <div class="card">
+            <h3>Tenant / Pipeline Requirements</h3>
+            <ul class="clean">${reqList}</ul>
+          </div>
+          <div class="card">
+            <h3>Legacy RMF Text &amp; CtF Evidence</h3>
+            <p style="color:var(--muted); font-style:italic; margin-bottom:10px;">"${c.legacyRmf}"</p>
+            <p><strong style="color:var(--cerp);">Artifact / Evidence:</strong> ${c.evidence}</p>
+          </div>
+        </div>
+      `;
+    }
+
     function renderTable() {
-      const search = document.getElementById("searchInput").value.toLowerCase();
-      const filter = document.getElementById("ownerFilter").value;
-      const tbody = document.getElementById("crmBody");
-      tbody.innerHTML = "";
+      const q = document.getElementById("tblSearch").value.toLowerCase();
+      const f = document.getElementById("tblFilter").value;
+      const body = document.getElementById("crmBody");
+      body.innerHTML = "";
 
       controls
-        .filter(c => filter === "ALL" || c.owner === filter)
+        .filter(c => f === "ALL" || c.type === f)
         .filter(c =>
-          c.id.toLowerCase().includes(search) ||
-          c.name.toLowerCase().includes(search) ||
-          c.rmf.toLowerCase().includes(search) ||
-          c.devsecops.toLowerCase().includes(search) ||
-          c.evidence.toLowerCase().includes(search)
+          c.id.toLowerCase().includes(q) ||
+          c.name.toLowerCase().includes(q) ||
+          c.devsecops.toLowerCase().includes(q) ||
+          c.evidence.toLowerCase().includes(q)
         )
         .forEach(c => {
           const tr = document.createElement("tr");
           tr.innerHTML = `
-            <td>
-              <span class="control-id">${c.id}</span>
-              <span class="family">${c.name}</span>
-            </td>
-            <td><span class="badge ${getBadgeClass(c.owner)}">${c.ownerLabel}</span></td>
-            <td class="rmf-text">${c.rmf}</td>
-            <td class="devsecops-text">${c.devsecops}</td>
-            <td><div class="evidence"><strong>Artifact:</strong> ${c.evidence}</div></td>
+            <td><strong>${c.id}</strong><br><span style="color:var(--muted);font-size:0.78rem;">${c.name}</span></td>
+            <td><span class="badge ${badgeForType(c.type)}">${c.type}</span></td>
+            <td>${c.baselines.join(", ")}</td>
+            <td>${c.devsecops}</td>
+            <td>${c.evidence}</td>
           `;
-          tbody.appendChild(tr);
+          body.appendChild(tr);
         });
     }
 
     function exportCSV() {
-      const headers = ["Control ID", "Control Name", "Responsible Party", "Legacy RMF/JSIG View", "DevSecOps Translation", "CERP / Staging Evidence"];
+      const headers = ["Control ID", "Name", "Type", "Baselines", "Palantir/MM", "Warpcore", "CERP Pipeline", "Tenant (Helm)", "DevSecOps Reality", "Evidence"];
       const rows = controls.map(c => [
-        c.id, c.name, c.ownerLabel, c.rmf, c.devsecops, c.evidence
-      ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(","));
-      
-      const csv = [headers.join(","), ...rows].join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        c.id, c.name, c.type, c.baselines.join(" | "),
+        c.split.platform, c.split.warpcore, c.split.cerp, c.split.tenant,
+        c.devsecops, c.evidence
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+
+      const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -293,25 +503,8 @@
       URL.revokeObjectURL(url);
     }
 
-    function openModal() { document.getElementById("addModal").style.display = "flex"; }
-    function closeModal() { document.getElementById("addModal").style.display = "none"; }
-
-    function addControl() {
-      const id = document.getElementById("mId").value.trim();
-      const name = document.getElementById("mName").value.trim();
-      const owner = document.getElementById("mOwner").value;
-      const rmf = document.getElementById("mRmf").value.trim();
-      const devsecops = document.getElementById("mDev").value.trim();
-      const evidence = document.getElementById("mEv").value.trim();
-      if (!id || !devsecops) return alert("Please enter at least a Control ID and DevSecOps Translation.");
-
-      const labels = { Tenant: "Tenant (3rd-Party)", CERP: "CERP (CtF Gate)", Platform: "Palantir / MM", Warpcore: "Warpcore (ATO)" };
-      controls.push({ id, name: name || "Custom Control", owner, ownerLabel: labels[owner], rmf: rmf || "N/A", devsecops, evidence: evidence || "TBD" });
-      renderTable();
-      closeModal();
-      ["mId", "mName", "mRmf", "mDev", "mEv"].forEach(i => document.getElementById(i).value = "");
-    }
-
+    renderList();
+    renderDetail();
     renderTable();
   </script>
 </body>
