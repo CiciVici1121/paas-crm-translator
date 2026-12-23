@@ -559,6 +559,54 @@
     }
 
     onContextChange();
+async function autoLoadCatalog() {
+  try {
+    const res = await fetch("./data/catalog.json", { cache: "no-store" });
+    if (!res.ok) return;
+    const json = await res.json();
+    const groups = json?.catalog?.groups || [];
+    const imported = [];
+    groups.forEach((g) => {
+      const fam = (g.id || "").toUpperCase();
+      (g.controls || []).forEach((ctrl) => {
+        const id = (ctrl.id || "").toUpperCase();
+        const existing = baseControls.find((b) => b.id.toLowerCase() === id.toLowerCase());
+        imported.push(
+          existing || {
+            id,
+            family: fam,
+            name: ctrl.title || id,
+            minBaseline: "Moderate",
+            tags: fam === "PT" ? ["Privacy"] : [],
+            baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
+            devsecops: "Imported from OSCAL catalog; map to CERP policy-as-code and Helm checks.",
+            scaPushback: "Verify whether this control is inherited from cloud/enclave or enforced in CERP.",
+            ossTools: "OSCAL / OPA / Trivy (as applicable)",
+            licensedTools: "Enterprise GRC / CNAPP (as applicable)",
+            evidence: "OSCAL assessment result or CERP pipeline artifact."
+          }
+        );
+      });
+    });
+    if (imported.length) {
+      controls = imported;
+      selectedId = controls[0].id;
+      onContextChange();
+    }
+  } catch (_) {
+    // Keep built-in controls if data/catalog.json is not present yet
+  }
+}
+
+onContextChange();
+autoLoadCatalog();
+
+
+
+
+
+
+    
   </script>
 </body>
 </html>
