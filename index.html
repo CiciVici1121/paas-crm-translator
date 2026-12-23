@@ -587,4 +587,344 @@
       return t === "Inherited" ? "b-inh" : t === "Hybrid" ? "b-hyb" : "b-ten";
     }
 
-    function badgeForTag(tag)
+    function badgeForTag(tag) {
+      if (tag === "AI") return "b-ai";
+      if (tag === "Privacy") return "b-priv";
+      if (tag === "AppSec") return "b-appsec";
+      return "b-sc";
+    }
+
+    function renderToolLinks(list) {
+      if (!list || !list.length) return "—";
+      return list.map(name => {
+        const url = toolDocs[name];
+        return url ? `<a href="${url}" target="_blank" rel="noopener">${name} ↗</a>` : `<span>${name}</span>`;
+      }).join(" ");
+    }
+
+    function renderStigsAndResources(ctrl, ctx) {
+      const stigs = (ctrl.stigs || ["Container Platform SRG"]).map(s => `<span class="badge b-stig">${s}</span>`).join(" ");
+      const refs = getApplicableResources(ctrl, ctx);
+      const refHtml = refs.length
+        ? `<ul class="ref-list">${refs.map(r => `<li><a href="${r.url}" target="_blank" rel="noopener">${r.title} ↗</a></li>`).join("")}</ul>`
+        : "";
+      return `${stigs}${refHtml}`;
+    }
+
+    function infraLabel(ctx) {
+      if (!ctx.env) return "Env Unset";
+      if (ctx.env === "On-Prem") return "On-Prem Infra";
+      if (ctx.env === "Hybrid") return `${ctx.csp || "CSP TBD"} + On-Prem`;
+      return `${ctx.csp || "CSP TBD"} Cloud`;
+    }
+
+    function computeType(ctrl, ctx) {
+      const sm = ctx.serviceModel || "CaaS";
+      const t = (ctrl.baseType && ctrl.baseType[sm]) || "Hybrid";
+      if (ctx.env === "On-Prem" && t === "Inherited") return "Hybrid";
+      return t;
+    }
+
+    function vettingGuidance(ctx) {
+      if (!ctx.buildMode || !ctx.sourceAvail) {
+        return "Select a Build & Vetting Mode and Source Code Availability above to see tailored gate requirements.";
+      }
+      if (ctx.buildMode === "InModel") {
+        return ctx.sourceAvail === "SourceYes"
+          ? "In-Model CI/CD + Source Available: Run SAST, secret scanning, SCA/SBOM generation, build signing, and DAST directly in the platform pipeline."
+          : "In-Model CI/CD + No Source: Skip SAST; require vendor provenance, SBOM verification, binary/container CVE scanning, DAST in staging, and admission signing.";
+      }
+      return ctx.sourceAvail === "SourceYes"
+        ? "Built Locally & Vetted + Source Available: Require signed build attestations plus pipeline re-verification (SAST/SCA/SBOM + container scan + staging DAST)."
+        : "Built Locally & Vetted + No Source: Enforce isolated container scanning, DAST/fuzzing in staging, runtime policy checks, and vendor attestation.";
+    }
+
+    function switchTab(tab) {
+      document.getElementById("viewExplorer").classList.toggle("hidden", tab !== "explorer");
+      document.getElementById("viewMatrix").classList.toggle("hidden", tab !== "matrix");
+      document.getElementById("viewRefs").classList.toggle("hidden", tab !== "refs");
+      document.getElementById("tabExplorer").classList.toggle("active", tab === "explorer");
+      document.getElementById("tabMatrix").classList.toggle("active", tab === "matrix");
+      document.getElementById("tabRefs").classList.toggle("active", tab === "refs");
+    }
+
+    function onContextChange() {
+      const ctx = getContext();
+      const showCsp = ctx.env === "Cloud" || ctx.env === "Hybrid";
+      document.getElementById("cspField").classList.toggle("hidden", !showCsp);
+      if (!showCsp) document.getElementById("cspSelect").value = "";
+
+      document.querySelectorAll(".overlay-row .chip").forEach(c => {
+        c.classList.toggle("active", c.querySelector("input").checked);
+      });
+
+      const envStr = ctx.env ? (ctx.env === "On-Prem" ? "On-Prem" : `${ctx.env} (${ctx.csp || "CSP Unset"})`) : "Env Unset";
+      const classStr = ctx.classification ? `Class: ${ctx.classification}` : "Class Unset";
+      const smStr = ctx.serviceModel || "Service Model Unset";
+      const supportStr = ctx.tenantSupport || "Support Unset";
+      const modeStr = ctx.buildMode === "InModel" ? "In-Model CI/CD" : ctx.buildMode === "LocalVet" ? "Local Build & Vet" : "Build Mode Unset";
+      const srcStr = ctx.sourceAvail === "SourceYes" ? "Source Available" : ctx.sourceAvail === "SourceNo" ? "No Source" : "Source Unset";
+      const ciaStr = ctx.ciaBaseline ? `CIA: ${ctx.ciaBaseline}` : "CIA Unset";
+      const ovStr = ctx.overlays.length ? ctx.overlays.join(", ") : "None selected";
+
+      document.getElementById("contextSummary").textContent =
+        `${envStr} • ${classStr} • ${smStr} • ${supportStr} • ${modeStr} • ${srcStr} • ${ciaStr} • Overlays: ${ovStr} • ${controls.length} controls`;
+
+      renderList();
+      renderDetail();
+      renderTable();
+    }
+
+    function renderList() {
+      const ctx = getContext();
+      const q = document.getElementById("expSearch").value.toLowerCase();
+      const fam = document.getElementById("familyFilter").value;
+      const tag = document.getElementById("tagFilter").value;
+      const list = document.getElementById("controlList");
+      list.innerHTML = "";
+
+      const hasBaseline = Boolean(ctx.ciaBaseline);
+      const filtered = controls.filter(c => {
+        if (fam !== "ALL" && c.family !== fam) return false;
+        if (tag !== "ALL" && !(c.tags || []).includes(tag)) return false;
+        const refTitles = getApplicableResources(c, ctx).map(r => r.title).join(" ");
+        return `${c.id} ${c.name} ${(c.stigs || []).join(" ")} ${refTitles} ${c.devsecops}`.toLowerCase().includes(q);
+      });
+
+      filtered.forEach(c => {
+        const type = computeType(c, ctx);
+        const fit = hasBaseline ? baselineRank[ctx.ciaBaseline] >= baselineRank[c.minBaseline || "Low"] : true;
+        const badgeText = !hasBaseline ? type : fit ? type : `Min ${c.minBaseline || "Low"}`;
+        const div = document.createElement("div");
+        div.className = "control-item" + (c.id === selectedId ? " active" : "");
+        div.onclick = () => { selectedId = c.id; renderList(); renderDetail(); };
+        div.innerHTML = `<div class="ci-top"><span>${c.id}</span><span class="badge ${fit ? badgeForType(type) : "b-oob"}">${badgeText}</span></div><div class="ci-name">${c.name}</div>`;
+        list.appendChild(div);
+      });
+
+      if (filtered.length && !filtered.some(c => c.id === selectedId)) {
+        selectedId = filtered[0].id;
+        renderDetail();
+      }
+    }
+
+    function renderDetail() {
+      const ctx = getContext();
+      const c = controls.find(x => x.id === selectedId);
+      const pane = document.getElementById("detailPane");
+      if (!c) return;
+
+      const type = computeType(c, ctx);
+      const tags = (c.tags || []).map(t => `<span class="badge ${badgeForTag(t)}">${t}</span>`).join("");
+      const classBadge = ctx.classification ? `<span class="badge b-base">${ctx.classification}</span>` : "";
+      const baselineLabel = ctx.ciaBaseline
+        ? `Selected: ${ctx.ciaBaseline} (Min: ${c.minBaseline || "Low"})`
+        : `Min Baseline: ${c.minBaseline || "Low"} (CIA Unset)`;
+
+      pane.innerHTML = `
+        <div class="detail-header">
+          <h2 class="detail-title">${c.id}: ${c.name}</h2>
+          <div class="detail-sub">NIST SP 800-53 Rev. 5 • Family ${c.family} • ${baselineLabel}</div>
+          <div class="pill-row"><span class="badge ${badgeForType(type)}">${type}</span>${classBadge}${tags}</div>
+        </div>
+        <div class="grid-2">
+          <div class="card highlight"><h3>DevSecOps Translation</h3><p>${c.devsecops}</p></div>
+          <div class="card sca"><h3>Assessor Pushback</h3><p>${c.scaPushback}</p></div>
+        </div>
+        <div class="card vet" style="margin-bottom:14px;">
+          <h3>Build &amp; Vetting Posture (${ctx.buildMode === "InModel" ? "In-Model" : ctx.buildMode === "LocalVet" ? "Local Build" : "Mode Unset"} / ${ctx.sourceAvail === "SourceYes" ? "Source Available" : ctx.sourceAvail === "SourceNo" ? "No Source" : "Source Unset"})</h3>
+          <p>${vettingGuidance(ctx)}</p>
+        </div>
+        <div class="card" style="margin-bottom:14px;">
+          <h3>Shared Responsibility (${infraLabel(ctx)} • ${ctx.serviceModel || "Model Unset"})</h3>
+          <div class="resp-grid">
+            <div class="resp-box"><div class="role" style="color:#c4b5fd;">Infra / Host</div><div class="desc">${ctx.serviceModel === "SaaS" ? "Provider-managed SaaS stack." : `${infraLabel(ctx)} owns underlying host/enclave controls.`}</div></div>
+            <div class="resp-box"><div class="role" style="color:#fbcfe8;">ATO / Governance</div><div class="desc">${ctx.classification ? `${ctx.classification} umbrella ATO & risk ceiling.` : "System AO governance & waivers."}</div></div>
+            <div class="resp-box"><div class="role" style="color:#6ee7b7;">Pipeline / Vetting</div><div class="desc">${ctx.tenantSupport === "HostingOnly" ? "Minimal platform gate; tenant brings validated artifact." : "Automated gates, scans, policy checks, and staging validation."}</div></div>
+            <div class="resp-box"><div class="role" style="color:#fcd34d;">Tenant (Helm)</div><div class="desc">${ctx.sourceAvail === "SourceNo" ? "Submits pre-built image/Helm chart, SBOM & vendor attestation." : "Submits source/Helm chart, digests, and remediates findings."}</div></div>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:0;">
+          <div class="card tool-links">
+            <h3>Applicable STIGs / SRGs &amp; Resources</h3>
+            ${renderStigsAndResources(c, ctx)}
+            <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
+            <p style="margin-bottom:6px;"><strong>OSS:</strong> ${renderToolLinks(c.ossTools)}</p>
+            <p><strong>Licensed:</strong> ${renderToolLinks(c.licensedTools)}</p>
+          </div>
+          <div class="card">
+            <h3>Evidence</h3>
+            <p>${c.evidence}</p>
+          </div>
+        </div>`;
+    }
+
+    function renderTable() {
+      const ctx = getContext();
+      const q = document.getElementById("tblSearch").value.toLowerCase();
+      const tag = document.getElementById("tblTag").value;
+      const body = document.getElementById("crmBody");
+      body.innerHTML = "";
+
+      controls
+        .filter(c => {
+          if (tag !== "ALL" && !(c.tags || []).includes(tag)) return false;
+          const refTitles = getApplicableResources(c, ctx).map(r => r.title).join(" ");
+          return `${c.id} ${c.name} ${(c.stigs || []).join(" ")} ${refTitles} ${c.devsecops} ${c.evidence}`.toLowerCase().includes(q);
+        })
+        .forEach(c => {
+          const type = computeType(c, ctx);
+          const tags = (c.tags || []).map(t => `<span class="badge ${badgeForTag(t)}">${t}</span>`).join(" ");
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${c.id}</strong> ${tags}<br><span style="color:var(--muted);font-size:0.78rem;">${c.name}</span></td>
+            <td>${renderStigsAndResources(c, ctx)}</td>
+            <td><span class="badge ${badgeForType(type)}">${type}</span></td>
+            <td class="tool-links"><strong>OSS:</strong> ${renderToolLinks(c.ossTools)}<br><strong>Lic:</strong> ${renderToolLinks(c.licensedTools)}</td>
+            <td>${c.evidence}</td>`;
+          body.appendChild(tr);
+        });
+    }
+
+    function renderReferencesView() {
+      const view = document.getElementById("viewRefs");
+      if (!view) return;
+
+      const query = (document.getElementById("refSearch")?.value || "").trim().toLowerCase();
+      const scopes = ["ALL", "Pipeline", "Hardening", "Supply Chain", "AppSec", "AI Overlay", "Privacy", "CRM / Inheritance"];
+
+      const matches = (item) => {
+        const itemScopes = item.scopes || [item.scope];
+        const scopeOk = activeRefScope === "ALL" || itemScopes.includes(activeRefScope);
+        const textOk = !query || `${item.title} ${itemScopes.join(" ")}`.toLowerCase().includes(query);
+        return scopeOk && textOk;
+      };
+
+      const renderGroup = (label, items = []) => {
+        const filtered = items.filter(matches);
+        const rows = filtered.length
+          ? filtered.map(r => `<li><a href="${r.url}" target="_blank" rel="noopener">${r.title}</a> <span class="badge b-base">${r.scope}</span></li>`).join("")
+          : `<li style="color:var(--muted);">No matching references in this scope.</li>`;
+        return `<div class="card"><h3>${label} (${filtered.length})</h3><ul class="clean">${rows}</ul></div>`;
+      };
+
+      const chipsHtml = scopes.map(s =>
+        `<button type="button" class="chip ${activeRefScope === s ? "active" : ""}" onclick="setRefScope('${s}')">${s === "ALL" ? "All Scopes" : s}</button>`
+      ).join("");
+
+      view.innerHTML = `
+        <div class="card" style="margin-bottom:14px;">
+          <div class="toolbar" style="margin-bottom:10px;">
+            <input type="text" id="refSearch" placeholder="Search DoD, DISA, NIST, CISA, OWASP, OSCAL..." value="${query.replace(/"/g, "&quot;")}" oninput="renderReferencesView()" />
+          </div>
+          <div class="overlay-row" style="border-top:none; padding-top:0;">
+            <span class="overlay-label">Scope:</span>
+            ${chipsHtml}
+          </div>
+        </div>
+        <div class="grid-2">
+          ${renderGroup("DoD, DISA & CISA Resources", referencesData.dod)}
+          ${renderGroup("NIST & OWASP Resources", referencesData.nist)}
+        </div>
+      `;
+    }
+
+    function setRefScope(scope) {
+      activeRefScope = scope;
+      renderReferencesView();
+    }
+
+    async function loadReferences() {
+      try {
+        const res = await fetch("./data/references.json", { cache: "no-store" });
+        if (res.ok) {
+          const parsed = await res.json();
+          referencesData = {
+            dod: Array.isArray(parsed?.dod) && parsed.dod.length ? parsed.dod : defaultRefs.dod,
+            nist: Array.isArray(parsed?.nist) && parsed.nist.length ? parsed.nist : defaultRefs.nist
+          };
+        }
+      } catch (_) {}
+      renderReferencesView();
+      renderList();
+      renderDetail();
+      renderTable();
+    }
+
+    function loadCatalogFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          importOscalJson(JSON.parse(reader.result));
+          alert(`Loaded ${controls.length} controls from OSCAL JSON.`);
+        } catch {
+          alert("Could not parse JSON file. Expected a NIST OSCAL catalog JSON.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function importOscalJson(json) {
+      const groups = json?.catalog?.groups || [];
+      const imported = [];
+      groups.forEach(g => {
+        const fam = (g.id || "").toUpperCase();
+        (g.controls || []).forEach(ctrl => {
+          const id = (ctrl.id || "").toUpperCase();
+          const existing = baseControls.find(b => b.id.toLowerCase() === id.toLowerCase());
+          imported.push(existing || {
+            id, family: fam, name: ctrl.title || id, minBaseline: "Moderate",
+            tags: fam === "PT" ? ["Privacy"] : [],
+            stigs: fam === "AC" || fam === "SC" ? ["Kubernetes STIG", "Container Platform SRG"] : ["Container Platform SRG"],
+            refScopes: fam === "PT" ? ["Privacy"] : ["Pipeline", "Hardening"],
+            baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
+            devsecops: "Imported from OSCAL catalog; map to policy-as-code and Helm checks.",
+            scaPushback: "Verify whether this control is inherited from cloud/enclave or enforced in the pipeline.",
+            ossTools: ["OSCAL CLI", "OPA Gatekeeper", "Trivy"],
+            licensedTools: ["DISA STIG Viewer", "Anchore Enterprise"],
+            evidence: "OSCAL assessment result, policy-as-code export, or signed verification report tied to the release artifact."
+          });
+        });
+      });
+      if (imported.length) {
+        controls = imported;
+        selectedId = controls[0].id;
+        onContextChange();
+      }
+    }
+
+    function exportCSV() {
+      const ctx = getContext();
+      const headers = ["ID", "Family", "Name", "Classification", "Tags", "STIGs", "Applicable Resources", "Type", "Build Mode", "Source Available", "OSS Tools", "Licensed Tools", "Evidence"];
+      const rows = controls.map(c => {
+        const refs = getApplicableResources(c, ctx).map(r => r.title).join(" | ");
+        return [
+          c.id, c.family, c.name, ctx.classification || "Unset", (c.tags || []).join("|"),
+          (c.stigs || []).join("|"), refs, computeType(c, ctx),
+          ctx.buildMode || "Unset", ctx.sourceAvail || "Unset", (c.ossTools || []).join("|"),
+          (c.licensedTools || []).join("|"), c.evidence
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+      });
+      const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `CRM_${ctx.env || "Unset"}_${ctx.classification || "Unset"}_${ctx.serviceModel || "Unset"}.csv`;
+      a.click();
+    }
+
+    async function autoLoadCatalog() {
+      try {
+        const res = await fetch("./data/catalog.json", { cache: "no-store" });
+        if (!res.ok) return;
+        importOscalJson(await res.json());
+      } catch (_) {}
+    }
+
+    onContextChange();
+    loadReferences();
+    autoLoadCatalog();
+  </script>
+</body>
+</html>
