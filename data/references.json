@@ -1,0 +1,13 @@
+{
+  "dod": [
+    { "title": "DoD Enterprise DevSecOps Reference Design (PDF)", "url": "https://dodcio.defense.gov/Portals/0/Documents/Library/DevSecOpsReferenceDesign.pdf", "scope": "Kubernetes / Pipeline" },
+    { "title": "DoD Enterprise DevSecOps Reference Design v1.0 (PDF)", "url": "https://dodcio.defense.gov/Portals/0/Documents/DoD%20Enterprise%20DevSecOps%20Reference%20Design%20v1.0_Public%20Release.pdf", "scope": "Lifecycle / AO Roles" },
+    { "title": "DISA Cyber Exchange — STIGs & SRGs", "url": "https://public.cyber.mil/stigs/", "scope": "Hardening" },
+    { "title": "NSA CSI — Cloud Shared Responsibility Model (PDF)", "url": "https://media.defense.gov/2024/Mar/07/2003407863/-1/-1/0/CSI-CloudTop10-Shared-Responsibility-Model.PDF", "scope": "CRM / Inheritance" }
+  ],
+  "nist": [
+    { "title": "NIST SP 800-53 Rev. 5 (incl. Release 5.2.0)", "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final", "scope": "Catalog & Privacy" },
+    { "title": "NIST OSCAL Content (GitHub)", "url": "https://github.com/usnistgov/oscal-content", "scope": "JSON / Baselines" },
+    { "title": "NIST SP 800-53 Control Overlays for AI Systems (COSAiS)", "url": "https://csrc.nist.gov/Projects/cosis", "scope": "AI Overlay" }
+  ]
+}
