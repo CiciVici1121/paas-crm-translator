@@ -45,6 +45,8 @@
     .b-priv { background: rgba(20,184,166,.2); color: #5eead4; border: 1px solid var(--priv); }
     .b-base { background: rgba(148,163,184,.15); color: #e2e8f0; border: 1px solid #475569; }
     .b-oob { background: rgba(100,116,139,.18); color: #94a3b8; border: 1px dashed #64748b; }
+    .b-appsec { background: rgba(59,130,246,.2); color: #93c5fd; border: 1px solid #3b82f6; }
+    .b-sc { background: rgba(234,179,8,.18); color: #fde047; border: 1px solid #eab308; }
 
     .explorer { display: grid; grid-template-columns: 330px 1fr; gap: 18px; align-items: start; }
     @media (max-width: 920px) { .explorer { grid-template-columns: 1fr; } }
@@ -197,6 +199,8 @@
           <option value="ALL">All Domains</option>
           <option value="AI">AI / LLM Relevant</option>
           <option value="Privacy">Privacy / PII Relevant</option>
+          <option value="AppSec">AppSec / OWASP</option>
+          <option value="SupplyChain">Supply Chain / SSDF</option>
         </select>
         <div class="control-list" id="controlList"></div>
       </aside>
@@ -210,6 +214,8 @@
           <option value="ALL">All Domains</option>
           <option value="AI">AI / LLM</option>
           <option value="Privacy">Privacy / PII</option>
+          <option value="AppSec">AppSec / OWASP</option>
+          <option value="SupplyChain">Supply Chain / SSDF</option>          
         </select>
       </div>
       <div class="table-wrap">
@@ -367,6 +373,49 @@
       }
     ];
 
+{
+    id: "SR-4", family: "SR", name: "Provenance", minBaseline: "Moderate",
+    tags: ["SupplyChain", "AI"], baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Hybrid", SaaS: "Inherited" },
+    stigs: ["Container Platform SRG", "ASD STIG"],
+    devsecops: "Track where every Helm chart, image, and model artifact was built—and verify signed provenance before admission.",
+    scaPushback: "Use SLSA build attestations and signed SBOMs instead of static vendor questionnaires.",
+    ossTools: ["Sigstore Cosign", "SLSA", "Syft"],
+    licensedTools: ["Anchore Enterprise", "JFrog Xray"],
+    evidence: "Verified provenance attestation + SBOM matching the promoted SHA256 digest."
+  },
+  {
+    id: "SA-24", family: "SA", name: "Design for Cyber Resiliency", minBaseline: "High",
+    tags: ["AppSec", "SupplyChain", "AI"], baseType: { IaaS: "Hybrid", CaaS: "Hybrid", PaaS: "Tenant", SaaS: "Inherited" },
+    stigs: ["ASD STIG", "Container Platform SRG"],
+    devsecops: "Added in NIST 800-53 Rev. 5.2.0: isolate blast radius, fail closed on auth/policy errors, and keep tenant services resilient to dependency compromise.",
+    scaPushback: "Frame resiliency around circuit breakers, timeouts, least-privilege blast radius, and safe fallbacks.",
+    ossTools: ["Istio", "Kyverno", "OpenTelemetry"],
+    licensedTools: ["Datadog", "Prisma Cloud"],
+    evidence: "Architecture/resiliency notes + chaos/fail-closed test results in Tenant Staging."
+  },
+  {
+    id: "SI-10", family: "SI", name: "Information Input Validation", minBaseline: "Moderate",
+    tags: ["AppSec", "AI"], baseType: { IaaS: "Tenant", CaaS: "Tenant", PaaS: "Tenant", SaaS: "Inherited" },
+    stigs: ["ASD STIG"],
+    devsecops: "Strict schema, type, and boundary validation on APIs, uploads, and prompts/tool arguments before execution.",
+    scaPushback: "Map directly to OWASP ASVS input validation and API schema gates rather than manual line-by-line code audits.",
+    ossTools: ["Semgrep", "OWASP ZAP"],
+    licensedTools: ["Checkmarx", "Snyk"],
+    evidence: "API/schema validation tests + DAST/SAST pass summary."
+  },
+  {
+    id: "SC-8", family: "SC", name: "Transmission Confidentiality and Integrity", minBaseline: "Moderate",
+    tags: ["AppSec", "SupplyChain"], baseType: { IaaS: "Hybrid", CaaS: "Inherited", PaaS: "Inherited", SaaS: "Inherited" },
+    stigs: ["Kubernetes STIG", "Container Platform SRG"],
+    devsecops: "TLS in transit for external and service-to-service traffic; no plaintext downgrade paths in Helm ingress or sidecars.",
+    scaPushback: "Confirm cluster/mesh TLS inheritance first, then check app-level cert validation and HSTS/TLS config.",
+    ossTools: ["Istio", "Cilium"],
+    licensedTools: ["Prisma Cloud"],
+    evidence: "TLS posture check + Helm ingress/mesh configuration."
+  }
+
+
+    
     let controls = [...baseControls];
     let selectedId = controls[0].id;
 
@@ -395,6 +444,13 @@
     function badgeForType(t) {
       return t === "Inherited" ? "b-inh" : t === "Hybrid" ? "b-hyb" : "b-ten";
     }
+
+    function badgeForTag(tag) {
+  if (tag === "AI") return "b-ai";
+  if (tag === "Privacy") return "b-priv";
+  if (tag === "AppSec") return "b-appsec";
+  return "b-sc";
+}
 
     function switchTab(tab) {
       document.getElementById("viewExplorer").classList.toggle("hidden", tab !== "explorer");
@@ -451,7 +507,9 @@
       const pane = document.getElementById("detailPane");
       if (!c) return;
       const type = computeType(c, ctx);
-      const tags = (c.tags || []).map(t => `<span class="badge ${t === "AI" ? "b-ai" : "b-priv"}">${t}</span>`).join("");
+     const tags = (c.tags || [])
+  .map(t => `<span class="badge ${badgeForTag(t)}">${t}</span>`)
+  .join("");
 
       pane.innerHTML = `
         <div class="detail-header">
@@ -499,7 +557,9 @@
       controls.filter(c => (tag === "ALL" || (c.tags || []).includes(tag)) && `${c.id} ${c.name} ${c.devsecops}`.toLowerCase().includes(q)).forEach(c => {
         const type = computeType(c, ctx);
         const fit = baselineRank[ctx.ciaBaseline] >= baselineRank[c.minBaseline || "Low"];
-        const tags = (c.tags || []).map(t => `<span class="badge ${t === "AI" ? "b-ai" : "b-priv"}">${t}</span>`).join(" ");
+        const tags = (c.tags || [])
+         .map(t => `<span class="badge ${badgeForTag(t)}">${t}</span>`)
+         .join(" ");
         const tr = document.createElement("tr");
         tr.innerHTML = `<td><strong>${c.id}</strong><br><span style="color:var(--muted);font-size:0.78rem;">${c.name}</span></td><td>${tags || "—"}</td><td>${fit ? `In ${ctx.ciaBaseline}` : `Min ${c.minBaseline || "Low"}`}</td><td><span class="badge ${badgeForType(type)}">${type}</span></td><td><strong>OSS:</strong> ${c.ossTools || "—"}<br><strong>Lic:</strong> ${c.licensedTools || "—"}</td><td>${c.evidence}</td>`;
         body.appendChild(tr);
@@ -601,7 +661,71 @@ async function autoLoadCatalog() {
 onContextChange();
 autoLoadCatalog();
 
+let referencesData = defaultRefs;
+let activeRefScope = "ALL";
 
+function renderReferencesView() {
+  const view = document.getElementById("viewRefs");
+  if (!view) return;
+
+  const query = (document.getElementById("refSearch")?.value || "").trim().toLowerCase();
+  const scopes = ["ALL", "Pipeline", "Hardening", "AI Overlay", "Privacy", "CRM / Inheritance"];
+
+  const matches = (item) => {
+    const scopeOk = activeRefScope === "ALL" || item.scope === activeRefScope;
+    const textOk = !query || `${item.title} ${item.scope}`.toLowerCase().includes(query);
+    return scopeOk && textOk;
+  };
+
+  const renderGroup = (label, items = []) => {
+    const filtered = items.filter(matches);
+    const rows = filtered.length
+      ? filtered.map(r => `<li><a href="${r.url}" target="_blank" rel="noopener">${r.title}</a> <span class="badge b-base">${r.scope}</span></li>`).join("")
+      : `<li style="color:var(--muted);">No matching references in this scope.</li>`;
+    return `<div class="card"><h3>${label} (${filtered.length})</h3><ul class="clean">${rows}</ul></div>`;
+  };
+
+  const chipsHtml = scopes.map(s =>
+    `<button type="button" class="chip ${activeRefScope === s ? "active" : ""}" onclick="setRefScope('${s}')">${s === "ALL" ? "All Scopes" : s}</button>`
+  ).join("");
+
+  view.innerHTML = `
+    <div class="card" style="margin-bottom:14px;">
+      <div class="toolbar" style="margin-bottom:10px;">
+        <input type="text" id="refSearch" placeholder="Search DoD, DISA, NIST, OSCAL, STIG..." value="${query.replace(/"/g, "&quot;")}" oninput="renderReferencesView()" />
+      </div>
+      <div class="overlay-row" style="border-top:none; padding-top:0;">
+        <span class="overlay-label">Scope:</span>
+        ${chipsHtml}
+      </div>
+    </div>
+    <div class="grid-2">
+      ${renderGroup("DoD & DISA Resources", referencesData.dod)}
+      ${renderGroup("NIST & OSCAL Resources", referencesData.nist)}
+    </div>
+  `;
+}
+
+function setRefScope(scope) {
+  activeRefScope = scope;
+  renderReferencesView();
+}
+
+async function loadReferences() {
+  try {
+    const res = await fetch("./data/references.json", { cache: "no-store" });
+    if (res.ok) {
+      const parsed = await res.json();
+      referencesData = {
+        dod: Array.isArray(parsed?.dod) && parsed.dod.length ? parsed.dod : defaultRefs.dod,
+        nist: Array.isArray(parsed?.nist) && parsed.nist.length ? parsed.nist : defaultRefs.nist
+      };
+    }
+  } catch (_) {}
+  renderReferencesView();
+}
+
+loadReferences();
 
 
 
